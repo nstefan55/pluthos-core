@@ -1,0 +1,111 @@
+name: CI
+
+# Four gates on every push and PR, no stored secrets. This workflow only decides whether a commit
+# is green — it does NOT deploy. Deployment stays with the host's Git integration (pull model).
+#
+# `npm run build` is deliberately absent: it needs runtime env vars, and the host already builds
+# every push. Adding it here buys a second build and a new place to leak secrets.
+#
+# workflow_dispatch and the weekly schedule exist for secret-scan: on a manual or scheduled run
+# gitleaks scans the FULL history; on push it scans only the pushed range with --first-parent, so
+# a locally merged --no-ff branch is never scanned unless the branch itself was pushed first.
+# Rule: push the feature branch before `git merge --no-ff`; the schedule is the structural
+# backstop for the day the rule is forgotten.
+#
+# TEMPLATE NOTES
+# - Pluthos: `quality` and `dependency-audit` are skipped while the repo has no package.json.
+# - `migration-presence` assumes Prisma. Delete the job, or repoint the paths, for another ORM.
+# - `npx prisma generate` in `quality` exists because lint and tsc need the generated client.
+#   Delete it if you have no codegen step.
+# - `engines.node` in package.json is the ONE Node pin — `node-version-file` reads it, and most
+#   hosts read it too. Set it there, not here.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * 1"   # Mondays 03:17 UTC — full-history secret scan. Runs from the default branch only; may be delayed under load
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}   # event-aware: a push to main must never cancel the scheduled scan, or vice versa
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    if: hashFiles('package.json') != ''   # Pluthos: skip until the app scaffold lands
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json   # reads engines.node — the ONE Node pin
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate            # lint + tsc need the generated client; exits 0 with no DB env
+      - run: npm run lint
+      - run: npm run typecheck              # tsc --noEmit — the class of error the test runner cannot see
+      - run: npm run test
+
+  migration-presence:
+    # Enforces "never db push" at source: a schema change must carry a migration.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: schema.prisma changed without a migration?
+        run: |
+          BASE="${{ github.event.pull_request.base.sha || github.event.before }}"
+          if [ -z "$BASE" ] || echo "$BASE" | grep -Eq '^0+$'; then
+            echo "No base commit to diff against — skipping."; exit 0
+          fi
+          if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "Base $BASE is not in history (force-push?) — skipping."; exit 0
+          fi
+          CHANGED="$(git diff --name-only "$BASE" HEAD)"
+          if echo "$CHANGED" | grep -q '^prisma/schema.prisma$' \
+             && ! echo "$CHANGED" | grep -q '^prisma/migrations/'; then
+            echo "::error::prisma/schema.prisma changed but no migration was committed. Run 'prisma migrate dev' — never 'db push'."
+            exit 1
+          fi
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read                   # private repo: v3 lists PR commits on pull_request events
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0                      # so commits[0]^ resolves; full history only on workflow_dispatch and schedule
+          persist-credentials: false
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_VERSION: "8.30.1"          # v3 defaults to 8.24.3, which silently IGNORES [[allowlists]] — pin a version .gitleaks.toml was verified against
+          GITLEAKS_ENABLE_COMMENTS: "false"   # PR comments would need pull-requests: write; the exit code is the gate
+          # GITLEAKS_LICENSE: organisation accounts only
+          # Known false positives are allowlisted in .gitleaks.toml at the repo root
+
+  dependency-audit:
+    runs-on: ubuntu-latest
+    if: hashFiles('package.json') != ''   # Pluthos: skip until the app scaffold lands
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=high
+        # An established codebase will fail this on day one. Add `continue-on-error: true` with a
+        # DATED comment saying when you will fix the advisories — then actually remove it.
