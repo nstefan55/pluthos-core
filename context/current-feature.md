@@ -2,7 +2,7 @@
 
 ## Status
 
-In Progress — project foundation (Phase 0 checks and Phase 1 scaffold), awaiting review
+Completed — project foundation (Phase 0 checks and Phase 1 scaffold), merged in `9225be2`, v0.2.0
 
 ## Goals
 
@@ -49,7 +49,7 @@ Entry shape — adapt, don't pad:
   the app cannot detect these, so if it is not written here it is lost.
 -->
 
-### 2026-11-29 — Project foundation (branch `claude/project-thread-bin3jr`, merge pending, **v0.2.0**)
+### 2026-11-29 — Project foundation (branch `claude/project-thread-bin3jr`, merged `9225be2` via PR #1, **v0.2.0**)
 
 - Spec: inline (implementation plan Phase 0 and Phase 1, decisions log), no file. Dev doc:
   `docs/2026-11-29/project-foundation.md`.
@@ -82,7 +82,11 @@ Entry shape — adapt, don't pad:
 - **Not verified:** any native build (Android, iOS); two-factor sign-in end to end (the screen
   exists, enrolment UI does not); email sending through Resend; Hyperdrive and Neon (no project
   yet); password hashing CPU time against the Workers free plan's 10 ms limit; Q12 (multi-session
-  on Expo) and N8 (passkeys) prototypes; the CI workflow itself (it first runs on the pull request).
+  on Expo) and N8 (passkeys) prototypes.
+- CI passed on PR #1 (lint, types, 35 tests with the Postgres service, all builds, audit,
+  migration check). Found by CI, not locally: gitleaks flagged the fixed `BETTER_AUTH_SECRET` in `app.test.ts`
+  (a test value). It is now generated per run, and the old commit's fingerprint is in
+  `.gitleaksignore`, because the pull-request scan covers every commit in the PR.
 - Must not be tidied up: `.npmrc` `node-linker=hoisted` (Metro breaks without it);
   `apps/mobile/src/uniwind-types.d.ts` (generated but needed by `tsc`); the `effect` override in
   `pnpm-workspace.yaml` (GHSA-7589-6fvf-x4pw, remove when Prisma ships the fix).
