@@ -1,5 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expo } from "@better-auth/expo";
+import {
+  DEFAULT_BASE_CURRENCY,
+  DEFAULT_LOCALE,
+  baseCurrencySchema,
+  localeSchema,
+} from "@pluthos/domain";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { twoFactor } from "better-auth/plugins/two-factor";
@@ -32,6 +38,24 @@ export function createAuth(config: AuthConfig) {
     // N1: BetterAuth's `account` table is our `sign_in_method`.
     account: { modelName: "signInMethod" },
     trustedOrigins: [...config.trustedOrigins, APP_SCHEME],
+    // F-SEC-01: profile preferences. The validators reject anything outside the fixed lists, on
+    // sign-up and on every update.
+    user: {
+      additionalFields: {
+        baseCurrency: {
+          type: "string",
+          required: false,
+          defaultValue: DEFAULT_BASE_CURRENCY,
+          validator: { input: baseCurrencySchema },
+        },
+        locale: {
+          type: "string",
+          required: false,
+          defaultValue: DEFAULT_LOCALE,
+          validator: { input: localeSchema },
+        },
+      },
+    },
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 12,

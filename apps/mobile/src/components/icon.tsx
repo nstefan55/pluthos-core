@@ -2,7 +2,15 @@
 import type { LucideIcon } from "lucide-react-native";
 import { useCSSVariable } from "uniwind";
 
-type ColorToken = "primary" | "body" | "muted" | "link" | "on-brand" | "action-primary-text";
+type StatusTone = "positive" | "neutral" | "warning" | "negative" | "info";
+export type ColorToken =
+  | "primary"
+  | "body"
+  | "muted"
+  | "link"
+  | "on-brand"
+  | "action-primary-text"
+  | `status-${StatusTone}-text`;
 
 interface IconProps {
   icon: LucideIcon;
