@@ -4,26 +4,43 @@ import { ActivityIndicator, Pressable, Text } from "react-native";
 interface ButtonProps {
   label: string;
   onPress: () => void;
-  variant?: "primary" | "secondary";
+  variant?: "primary" | "secondary" | "text";
+  /** Spoken label when the visible one needs context, e.g. which device "Sign out" acts on. */
+  accessibilityLabel?: string;
   loading?: boolean;
   disabled?: boolean;
 }
 
-/** Design system §8.1: 48 px high, radius md, one primary per screen. */
-export function Button({ label, onPress, variant = "primary", loading = false, disabled = false }: ButtonProps) {
+/** Design system §8.1: 48 px high, radius md, one primary per screen; "text" is the 44 px link-style button. */
+export function Button({
+  label,
+  onPress,
+  variant = "primary",
+  loading = false,
+  disabled = false,
+  accessibilityLabel,
+}: ButtonProps) {
   const inactive = disabled || loading;
-  const container =
-    variant === "primary"
-      ? "bg-action-primary-bg active:bg-action-primary-bg-pressed"
-      : "bg-action-secondary-bg border-[1.5px] border-action-secondary-border active:bg-sunken";
-  const text = variant === "primary" ? "text-action-primary-text" : "text-action-secondary-text";
+  const container = {
+    primary: "h-12 px-5 bg-action-primary-bg active:bg-action-primary-bg-pressed",
+    secondary: "h-12 px-5 bg-action-secondary-bg border-[1.5px] border-action-secondary-border active:bg-sunken",
+    text: "min-h-11 px-2 active:bg-sunken",
+  }[variant];
+  const text = {
+    primary: "text-action-primary-text",
+    secondary: "text-action-secondary-text",
+    text: "text-link",
+  }[variant];
+  const inactiveBox = variant === "text" ? "min-h-11 px-2" : "h-12 px-5 bg-sunken";
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled: inactive, busy: loading }}
+      accessibilityLabel={accessibilityLabel}
+      aria-disabled={inactive}
+      aria-busy={loading}
       disabled={inactive}
       onPress={onPress}
-      className={`h-12 flex-row items-center justify-center rounded-md px-5 ${inactive ? "bg-sunken" : container}`}
+      className={`flex-row items-center justify-center rounded-md ${inactive ? inactiveBox : container}`}
     >
       {loading ? (
         <ActivityIndicator />

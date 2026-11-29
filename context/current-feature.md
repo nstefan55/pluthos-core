@@ -1,27 +1,34 @@
-# Current Feature
+# Current Feature: Profile and security settings
 
 ## Status
 
-Completed — project foundation (Phase 0 checks and Phase 1 scaffold), merged in `9225be2`, v0.2.0
+In Progress
 
 ## Goals
 
-- One pnpm monorepo: Expo app (`apps/mobile`), API (`apps/api`), landing page (`apps/landing`),
-  shared money logic (`packages/domain`) and design tokens (`packages/design`).
-- Answer the Phase 0 stack questions by running them: Prisma 7 on Workers, BetterAuth on Workers
-  with UUIDv7 ids, Uniwind on Expo SDK 58 web, Worker bundle size.
-- Sign-up, sign-in, sessions and sign-out working end to end in the browser.
-- The app shell from the design system: five tabs, the floating tab bar with "+", light and dark.
-- Money in integer minor units with banker's rounding and allocation, tested.
-- Field-level envelope encryption for secrets (safety rule S3), tested.
-- Licence (AGPL-3.0 + app-store permission), contribution guide, CI with secret scanning.
-- Project instructions and coding standards rewritten for the decided stack.
+- **Profile (F-SEC-01):** a signed-in user can change their name, base currency and region
+  (locale), and sees a preview of how amounts and dates will look. Base currency and locale are
+  stored on the user, validated on the server, and picked from fixed lists in `@pluthos/domain`.
+- **Sign-up picks a sensible region:** the device's locale, matched to the supported list
+  (exact tag, then same language), falling back to `hr-HR`. Base currency defaults to EUR.
+- **Two-factor (F-SEC-02):** turn on with password → QR code and the key for manual entry →
+  confirm with a 6-digit code → backup codes shown once. Turn off and make new backup codes,
+  each behind the password.
+- **Password:** change it (current + new, 12-character minimum); other devices are signed out.
+- **Signed-in devices (F-SEC-02, proposed):** list sessions, sign out one, or every other one.
+- More tab links to Profile and Security; both screens work at phone and desktop widths, light
+  and dark, with no state shown by colour alone.
 
 ## Notes
 
-- Inline spec: the Phase 0 and Phase 1 rows of `context/implementation-plan-spec.md` plus the
-  decisions log. No spec file to archive.
-- iOS launches as a home-screen web app (decision 2026-11-29), so no native iOS build in Phase 1.
+- Inline spec: implementation plan Phase 1 ("Done when: sign-up, sign-in with MFA, profile
+  edit and sign-out work on all three platforms") and feature spec F-SEC-01, F-SEC-02.
+- Out of scope here: email change (needs the Resend flow), default budgeting method (only
+  zero-based exists, Q3), notification settings, data export (F-TAX-03, Phase 4), account
+  deletion, passkeys (N8) and the account switcher (Q12) until their prototypes pass.
+- Date format follows the locale through `Intl`; there is no separate date-format setting.
+- Base currency can change freely while there is no money data. Once wallets exist (Phase 2),
+  changing it must re-derive totals, not rewrite stored amounts.
 
 ## History
 

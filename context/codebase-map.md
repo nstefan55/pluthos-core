@@ -4,8 +4,7 @@
 > read this to locate code, not to learn the product (that's `project-overview.md`).
 >
 > **Keep current:** when a feature adds, moves, or deletes a file, update this map in the
-> same commit. Last synced: **2026-11-29** (project foundation: monorepo, auth, app shell,
-> landing page, CI).
+> same commit. Last synced: **2026-11-29** (profile and security settings, v0.3.0).
 
 ---
 
@@ -34,7 +33,7 @@ pluthos-core/
 ├── LICENSE                 AGPL-3.0 text
 ├── LICENSE-EXCEPTION       additional permission for app-store distribution (draft, not lawyer-reviewed)
 ├── README.md               public readme
-├── package.json            v0.2.0 · workspace scripts: dev:mobile · dev:web · dev:api · build ·
+├── package.json            v0.3.0 · workspace scripts: dev:mobile · dev:web · dev:api · build ·
 │                           typecheck · test · lint
 ├── pnpm-workspace.yaml     workspace globs, allowed install scripts, security overrides (dated)
 ├── tsconfig.base.json      strict TS settings shared by domain and api
@@ -50,7 +49,7 @@ pluthos-core/
 ## 2. Routing / entrypoints
 
 **App** (`apps/mobile/src/app/`, Expo Router). The root layout guards with `Stack.Protected`:
-signed-out users can only reach `(auth)`, signed-in users only `(tabs)` and `quick-add`.
+signed-out users can only reach `(auth)`, signed-in users only `(tabs)`, `quick-add` and `settings`.
 
 | Route | File | Access |
 | ----- | ---- | ------ |
@@ -59,15 +58,19 @@ signed-out users can only reach `(auth)`, signed-in users only `(tabs)` and `qui
 | `/two-factor` | `(auth)/two-factor.tsx` — TOTP or backup code | public (mid-sign-in) |
 | `/` (signed in) | `(tabs)/index.tsx` — Dashboard: Safe-to-Spend hero (empty), empty state | signed in |
 | `/expenses` · `/budget` · `/portfolio` | `(tabs)/*.tsx` — empty states for now | signed in |
-| `/more` | `(tabs)/more.tsx` — name, email, sign out | signed in |
+| `/more` | `(tabs)/more.tsx` — Settings rows (Profile, Security) and sign out | signed in |
 | `/quick-add` | `quick-add.tsx` — form sheet from the tab bar "+"; placeholder until Phase 2 | signed in |
+| `/settings/profile` | `settings/profile.tsx` — name, base currency, region, live preview (F-SEC-01) | signed in |
+| `/settings/security` | `settings/security.tsx` — two-factor status, password link, signed-in devices (F-SEC-02) | signed in |
+| `/settings/two-factor` | `settings/two-factor.tsx` — `?mode=on` (password → QR and key → code → backup codes), `off`, `codes` | signed in |
+| `/settings/password` | `settings/password.tsx` — change password; signs out every other device | signed in |
 
 **API** (`apps/api`, served on `http://localhost:8787` in dev).
 
 | Method + path | What | Access |
 | ------------- | ---- | ------ |
 | `GET /health` | `{ ok: true }` | public |
-| `GET/POST /api/auth/*` | BetterAuth: sign-up, sign-in, session, sign-out, 2FA, email verification, password reset | public; CSRF-checked against `TRUSTED_ORIGINS` |
+| `GET/POST /api/auth/*` | BetterAuth: sign-up, sign-in, session, sign-out, 2FA (enable, verify, disable, backup codes), `update-user` (name, `baseCurrency`, `locale`), `change-password`, `list-sessions`, `revoke-session(s)`, email verification, password reset | public; CSRF-checked against `TRUSTED_ORIGINS`; user routes need a session and act only on its user |
 | anything else | `404 { error: "Not found" }` | — |
 
 **Landing** (`apps/landing`): `/` only, static.
@@ -78,20 +81,28 @@ signed-out users can only reach `(auth)`, signed-in users only `(tabs)` and `qui
 
 | File | Purpose |
 | ---- | ------- |
-| `app/_layout.tsx` | Loads fonts, reads the session, splash screen, `Stack.Protected` guards |
+| `app/_layout.tsx` | Loads fonts, reads the session, splash screen, `Stack.Protected` guards. Hides the app only until the first session load: BetterAuth sets `isPending` again on every signed-out refetch, and unmounting then resets navigation |
 | `app/(auth)/_layout.tsx` | Stack for the signed-out screens |
 | `app/(tabs)/_layout.tsx` | `Tabs` (from `expo-router/js-tabs`) with the custom tab bar |
-| `components/screen.tsx` | Page frame: top search bar, title, safe-area padding, room for the tab bar |
+| `app/settings/_layout.tsx` | Stack for the settings screens (pushed over the tabs) |
+| `app/settings/*.tsx` | Profile, Security, Two-factor, Password (see §2) |
+| `components/screen.tsx` | Page frame: top search bar, optional back link (`back` prop), title, safe-area padding, room for the tab bar |
 | `components/tab-bar.tsx` | `TABS` list and the floating glass tab bar with the quick-add "+" at its right end |
 | `components/auth-frame.tsx` | Centered column with the wordmark for the auth screens |
-| `components/button.tsx` | Primary / secondary button (48 px, loading and disabled states) |
+| `components/button.tsx` | Primary / secondary / text button (48 px; text 44 px hit area), loading and disabled states as `aria-*` |
+| `components/section.tsx` | Section title, optional description, and a card of rows with inset dividers |
+| `components/list-row.tsx` | List row: icon circle, title, subtitle, trailing slot, chevron when pressable |
+| `components/choice-list.tsx` | Radio group as rows; the chosen row has a check icon and bolder label (`aria-checked`) |
+| `components/status-pill.tsx` | Status pill: positive · neutral · warning · negative · info, always with an icon |
+| `components/qr-code.tsx` | QR code as one SVG path (`qrcode` + `react-native-svg`), always dark on light |
 | `components/text-field.tsx` | Labelled input; error shown as icon + text, `aria-*` wired |
 | `components/empty-state.tsx` | Icon, one sentence, one action |
 | `components/icon.tsx` | The one place icons get size, token colour and the filled state (D3) |
 | `components/wordmark.tsx` | The pluthos wordmark as SVG in `text.primary` |
-| `lib/auth-client.ts` | BetterAuth client (Expo plugin, SecureStore on native, 2FA) |
+| `lib/auth-client.ts` | BetterAuth client (Expo plugin, SecureStore on native, 2FA, `baseCurrency` and `locale` user fields) |
 | `lib/auth-errors.ts` | BetterAuth error codes → plain-language messages |
 | `lib/config.ts` | `API_URL` from `EXPO_PUBLIC_API_URL` |
+| `lib/device-name.ts` | `deviceName(userAgent)` — "Chrome on Windows", "Pluthos app" for the devices list |
 | `global.css` | Tailwind + Uniwind + the generated theme |
 | `uniwind-types.d.ts` | Generated by Uniwind's Metro plugin; committed because `tsc` needs it |
 | `css.d.ts` | Lets TypeScript import `.css` |
@@ -112,12 +123,13 @@ Shared contract for future routes: session from BetterAuth → Zod validation �
 | `src/index.ts` | Worker entry: default-exports the Hono app |
 | `src/app.ts` | `app` (CORS for `/api/*`, `/health`, `/api/auth/*`, 404, `onError`), `trustedOrigins()` |
 | `src/env.ts` | `Env` (bindings and secrets), `connectionString()` (Hyperdrive first, then `DATABASE_URL`) |
-| `src/lib/auth.ts` | `createAuth()` — BetterAuth with Prisma, `two_factor`, Expo plugin, UUIDv7 ids, `sign_in_method` table |
+| `src/lib/auth.ts` | `createAuth()` — BetterAuth with Prisma, `two_factor`, Expo plugin, UUIDv7 ids, `sign_in_method` table, `user.additionalFields` `baseCurrency` and `locale` validated by the `@pluthos/domain` schemas |
 | `src/lib/db.ts` | `createPrisma()` — Prisma client over `@prisma/adapter-pg`, one per request |
 | `src/lib/email.ts` | `createEmailSender()` — Resend over `fetch`; logs to the console when no key |
 | `src/lib/envelope.ts` | `importKek`, `encryptField`, `decryptField`, `DecryptionError` — AES-256-GCM per value, key wrapped by the KEK, bound to a context string |
 | `src/app.test.ts` | Health, 404, and (with `TEST_DATABASE_URL`) sign-up, sign-in, session, sign-out, CSRF |
 | `src/lib/envelope.test.ts` | Round trip, wrong context, tampering, key rotation |
+| `src/lib/auth.test.ts` | (with `TEST_DATABASE_URL`) profile fields and their validation, two-factor enrol / sign-in / backup code / disable, password change, sessions scoped to their user |
 | `vitest.config.ts` | Tests run inside workerd (`@cloudflare/vitest-plugin`) |
 | `wrangler.jsonc` | Worker name, `nodejs_compat`, compatibility date; Hyperdrive binding commented out until Neon exists |
 | `prisma.config.ts` | Schema and migrations paths; `DATABASE_URL` from the environment |
@@ -135,6 +147,10 @@ Shared contract for future routes: session from BetterAuth → Zod validation �
 | `src/money/decimal.ts` | `Decimal`, `parseDecimal()`, `pow10()`, `divideHalfEven()` |
 | `src/money/money.ts` | `Money`, `money()`, `zero()`, `add/subtract/negate/sum`, `compare/isZero/isNegative`, `fromMajor()`, `toMajorString()`, `convert()` (half to even), `allocate()` (largest remainder), `moneySchema`, `toJson()`, `CurrencyMismatchError` |
 | `src/money/money.test.ts` | 21 tests |
+| `src/money/format.ts` | `formatMoney(money, locale)` — `Intl.NumberFormat` fed the decimal string, never a float |
+| `src/money/format.test.ts` | 4 tests: locales, zero- and three-digit currencies, amounts past 2^53 |
+| `src/profile/profile.ts` | `BASE_CURRENCIES`, `SUPPORTED_LOCALES`, defaults (EUR, `hr-HR`), `baseCurrencySchema`, `localeSchema`, `matchLocale()` (exact tag → same language → `hr-HR`) |
+| `src/profile/profile.test.ts` | 7 tests |
 
 **`packages/design`** — generated; never edit `src/` by hand.
 
@@ -159,6 +175,7 @@ Schema: `apps/api/prisma/schema.prisma` (generator `prisma-client`, runtime `wor
 | Migration | Reason |
 | --------- | ------ |
 | `20261129125706_init_auth` | BetterAuth tables: `user`, `session`, `sign_in_method` (BetterAuth's "account", renamed so "account" stays free for N1), `verification`, `two_factor` (with the lockout fields BetterAuth 1.7 needs) |
+| `20261129143357_profile_preferences` | `user.base_currency` (default `EUR`) and `user.locale` (default `hr-HR`) for F-SEC-01 |
 
 ---
 
@@ -170,6 +187,7 @@ pnpm dev:api | dev:web | dev:mobile
 pnpm lint · pnpm typecheck · pnpm test · pnpm build
 TEST_DATABASE_URL=postgresql://postgres@localhost:5432/pluthos_test pnpm test   # with DB tests
 pnpm --filter @pluthos/api db:migrate | db:deploy | db:status
+pnpm --filter @pluthos/api exec prisma generate                                # after db:migrate: Prisma 7 no longer generates on migrate
 pnpm --filter @pluthos/design build                                            # regenerate tokens
 pnpm --filter @pluthos/landing build
 ```
