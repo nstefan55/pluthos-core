@@ -96,6 +96,9 @@ tree carries unrelated work in progress.
 - Use conventional commit messages (feat:, fix:, chore:, etc.)
 - Keep commits focused (one feature/fix per commit)
 - Never put AI attribution in the commit messages
+- Author and sign off every commit as `nstefan55 <121696125+nstefan55@users.noreply.github.com>`
+  (`git commit -s`, satisfies the DCO check). No Claude author, `Co-Authored-By` trailer or
+  "Generated with" line in commits or pull request descriptions (Nikola, 2026-11-29)
 
 ## Versioning
 

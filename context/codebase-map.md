@@ -33,7 +33,7 @@ pluthos-core/
 ├── LICENSE                 AGPL-3.0 text
 ├── LICENSE-EXCEPTION       additional permission for app-store distribution (draft, not lawyer-reviewed)
 ├── README.md               public readme
-├── package.json            v0.3.0 · workspace scripts: dev:mobile · dev:web · dev:api · build ·
+├── package.json            v0.3.1 · workspace scripts: dev:mobile · dev:web · dev:api · build ·
 │                           typecheck · test · lint
 ├── pnpm-workspace.yaml     workspace globs, allowed install scripts, security overrides (dated)
 ├── tsconfig.base.json      strict TS settings shared by domain and api
