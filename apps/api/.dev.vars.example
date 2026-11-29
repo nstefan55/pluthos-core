@@ -1,0 +1,7 @@
+# Copy to .dev.vars for `pnpm dev` (wrangler reads it). Never commit .dev.vars.
+DATABASE_URL=postgresql://postgres@localhost:5432/pluthos_dev
+BETTER_AUTH_SECRET=change-me-to-32-or-more-random-characters
+BETTER_AUTH_URL=http://localhost:8787
+TRUSTED_ORIGINS=http://localhost:8081
+# openssl rand -base64 32
+ENCRYPTION_KEK=
