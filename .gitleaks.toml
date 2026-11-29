@@ -1,0 +1,14 @@
+# Gitleaks allowlist — known false positives only. Extends the default ruleset.
+# Read by gitleaks/gitleaks-action in .github/workflows/ci.yml (auto-detected at the repo root).
+# [[allowlists]] needs gitleaks >= 8.25; the workflow pins GITLEAKS_VERSION accordingly.
+minVersion = "8.25.0"
+
+[extend]
+useDefault = true
+
+# Add an entry ONLY for a verified false positive. Include the reason and, if you can, the commit
+# it fired on — a bare regex here is indistinguishable from someone silencing a real leak.
+#
+# [[allowlists]]
+# description = "camelCase option keys in <file> — identifiers, not credentials (generic-api-key entropy false positive; fired on <sha>)"
+# regexes = ['''^(?:someOptionKey|anotherOptionKey)$''']

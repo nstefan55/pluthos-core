@@ -1,0 +1,26 @@
+{
+  "_comment": [
+    "Copy to settings.local.json (which is gitignored) and edit. This file exists to show the",
+    "shape, not to be used as-is. Every entry here is a permission prompt you will not be asked",
+    "again — add them as they come up rather than pasting a broad allowlist up front.",
+    "Never allowlist a destructive command pattern (git reset --hard, rm -rf, db push, a",
+    "production connection string). The prompt on those is the point.",
+    "Run /fewer-permission-prompts after a few sessions to generate a list from what you",
+    "actually used."
+  ],
+  "permissions": {
+    "allow": [
+      "Bash(npm run *)",
+      "Bash(git status)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git checkout *)",
+      "mcp__context7__resolve-library-id",
+      "mcp__context7__query-docs"
+    ]
+  },
+  "enableAllProjectMcpServers": false,
+  "enabledMcpjsonServers": []
+}

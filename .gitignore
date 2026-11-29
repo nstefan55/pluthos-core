@@ -1,0 +1,54 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# testing
+/coverage
+
+# build output
+/.next/
+/out/
+/build
+/dist
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# env files
+.env*
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# generated clients (regenerated on install/build)
+/src/generated
+
+# hosting
+.vercel
+
+# ── Working files ────────────────────────────────────────────────────────────
+# Pluthos Core tracks context/ in this repo (the template ignored it by default). Cloud
+# Claude Code sessions start from a fresh clone, so the specs, standards and History the
+# slash commands read must be committed. To make them private again, restore the template's
+# `context/*` block here and keep context/ in a separate private repo.
+
+# Root-level markdown other than README.md is treated as private working notes
+INSTRUCTIONS.md
+NOTES.md
+
+# Agent tooling
+.claude/settings.local.json
+.mcp.json
+.playwright-mcp
+logs
+
+# Local workflow files (/feature-workflow job state)
+context/jobs/

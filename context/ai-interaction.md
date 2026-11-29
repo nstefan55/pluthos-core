@@ -1,0 +1,138 @@
+# AI Interaction Guidelines
+
+> This file is the workflow. Everything else in `context/` is reference material; this is the
+> procedure. Read it before touching code.
+
+## Communication
+
+- Be concise and direct
+- Explain non-obvious decisions briefly
+- Ask before large refactors or architectural changes
+- Don't add features not in the project spec
+- Never delete files without clarification
+
+## Workflow
+
+This is the common workflow used for every single feature/fix:
+
+1. **Document** — Document the feature in @context/current-feature.md.
+2. **Branch** — Create a new branch for the feature, fix, etc.
+3. **Implement** — Implement the feature/fix described in @context/current-feature.md
+4. **Test** — Verify it works for real (in the browser, or by running it). Write unit tests for
+   the units this project tests (see Unit Testing below). Run the test and build commands and fix
+   any errors.
+5. **Iterate** — Iterate and change things if needed
+6. **Commit** — Only after the build passes and everything works. Bump the app version first (see
+   Versioning below) so the bump lands in the final commit
+7. **Merge** — Merge to main
+8. **Delete Branch** — Delete the branch after merge
+9. **Review** — Review AI-generated code periodically and on demand
+10. **Mark as completed** in @context/current-feature.md and add to History
+11. **Write inside @docs** a file aimed at developers, teams and collaborators of this project,
+    named after the current feature in kebab-case
+12. **Archive the spec** — Move the spec file into its `commited/` folder: features to
+    `@context/features/commited/`, fixes to `@context/fixes/commited/`. A spec whose H1 or branch
+    declares it a fix is archived as a fix regardless of which folder it was filed under. Nothing
+    to move for an inline-description feature/fix.
+
+Do NOT commit without permission and until the build passes. If build or tests fail, fix the
+issues first.
+
+### Why step 10 matters more than it looks
+
+The History section of `current-feature.md` is append-only and grows into the project's memory.
+It is the reason a session opened months later can reconstruct not just *what* was built but *why*
+— which alternatives were rejected, which bugs were found in the browser rather than in tests,
+which decisions the user made and which were defaults. Write each entry so it survives you.
+
+A good entry records: the branch and version, the decisions taken and by whom, what was verified
+and how, what was deliberately **not** done, and any trap the next person would otherwise walk into.
+An entry that only lists files changed has thrown away the expensive half.
+
+## Unit Testing
+
+<!-- TEMPLATE: set the runner, the scope and the patterns for this project. The scope line is the
+     important one — an unbounded "write tests" instruction produces tests nobody trusts. -->
+
+- Runner: {{e.g. Vitest}} — config in `{{vitest.config.ts}}`
+- Scope: **{{e.g. server actions (`src/actions/`) and utilities (`src/lib/`) only}}** — no
+  component/UI tests (browser + E2E cover those)
+- Colocate tests next to the source file: `src/lib/foo.ts` → `src/lib/foo.test.ts`
+- Run: `{{npm run test}}` (single run) · `{{npm run test:watch}}` (watch mode)
+- Mock at the seams ({{database client, session helper}}) and assert on the mock inputs — never hit
+  a real database
+- Modules that read env at import time need `{{stubEnv + resetModules + dynamic import}}`
+
+**A green test run is not evidence the build compiles.** Most runners strip types without checking
+them. Run the type checker separately.
+
+**Mutation-check anything load-bearing.** After writing a test for a guard, break the guard and
+confirm a *named* test goes red. A test that cannot fail is documentation, not a gate. Beware: if
+your source files are CRLF and your mutation script matches on `\n`, the edit silently never
+applies — which looks exactly like "no test caught it".
+
+## Branching
+
+Create a new branch for every feature/fix. Name it **feature/[feature]** or **fix/[fix]**.
+Ask to delete the branch once merged.
+
+## Staging
+
+<!-- TEMPLATE: adjust to what this project keeps private. -->
+
+Always check first. In Pluthos Core the @context folder and the .claude folder ARE tracked in this
+repo (cloud sessions need them), so stage context updates (History, codebase map, archived specs)
+with the feature they belong to. Do not add new markdown files at the repository root other than
+README.md, CLAUDE.md and AGENTS.md.
+
+Prefer pathspec-limited commits (`git commit -- path1 path2`) over `git add -A` when the working
+tree carries unrelated work in progress.
+
+## Commits
+
+- Ask before committing (don't auto-commit)
+- Use conventional commit messages (feat:, fix:, chore:, etc.)
+- Keep commits focused (one feature/fix per commit)
+- Never put AI attribution in the commit messages
+
+## Versioning
+
+Every feature, fix, or chore that lands on main bumps the app version (semver in package.json) as
+part of its final commit. Always bump with `npm version <level> --no-git-tag-version` so
+package.json and package-lock.json stay in sync — do it on the branch, before the final commit, so
+the merge carries it.
+
+- **feature/** branches — assess the feature's weight and choose the jump:
+  - Regular feature → `minor` (e.g. 0.4.0 → 0.5.0). The default.
+  - Major feature (milestone, architectural, headline release) → `major` (e.g. 0.4.0 → 1.0.0).
+    Reserved — ask if unsure; the big jump is the user's call.
+- **fix/** and **chore/** branches — always the smallest bump: `patch` (e.g. 0.4.0 → 0.4.1). Never
+  minor or major; only features can be major.
+
+⚠️ Read the version off `main`, not off the branch. `git diff main...HEAD -- package.json` is a
+three-dot diff taken from the merge base, so it hides a bump that landed on main while your branch
+was open. Two branches then bump to the same number, git sees identical changes on both sides and
+reports **no conflict**, and one version silently covers two releases.
+
+## When Stuck
+
+- If something isn't working after 2-3 attempts, stop and explain the issue
+- Don't keep trying random fixes
+- Ask for clarification if requirements are unclear
+
+## Code Changes
+
+- Make minimal changes to accomplish the task
+- Don't refactor unrelated code unless asked
+- Don't add "nice to have" features
+- Preserve existing patterns in the codebase
+
+## Code Review
+
+Review AI-generated code periodically, especially for:
+
+- Security (auth checks, input validation)
+- Performance (unnecessary re-renders, N+1 queries)
+- Logic errors (edge cases)
+- Patterns (matches existing codebase?)
+- Use the `/security-review` command, and the `code-scanner` agent for a broad sweep
