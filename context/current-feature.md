@@ -1,32 +1,36 @@
-# Current Feature: Sync skeleton
+# Current Feature: iPhone home-screen app (iOS PWA)
 
 ## Status
 
-Completed on the branch (v0.6.0); waiting for the merge
+Completed on the branch (v0.7.0); waiting for the commit and merge
 
 ## Goals
 
-- **Protocol in the shared package:** checkpoint read (`GET /api/v1/sync?checkpoint=N`), batch write
-  (`POST /api/v1/batch/{entity}` with `{ add, update, delete }` → `{ id2etag, id2error }`), an `etag`
-  per row, soft deletes (project spec, API & sync; TickTick research §15).
-- **Server:** one change counter per user; a pull reads every synced table in one snapshot; a batch
-  applies in one transaction; every statement is scoped to the signed-in user; an entity is a
-  migration plus a registry entry.
-- **Client:** a local store per platform, an outbox of local changes that works offline, and a
-  sync engine that pushes the outbox and then pulls. What the app shows is the server's rows with
-  the outbox laid over them.
-- **App wiring:** sync on start, on reconnect, on returning to the foreground, shortly after a
-  local write and every few minutes; the store is cleared on sign-out.
+- **Installable web app:** a web manifest (name, icons including a maskable one, colours,
+  standalone display, start URL and scope) linked from the page, so the web app can be added to
+  the home screen on iPhone and installed on Android and desktop browsers.
+- **iPhone specifics:** the 180 px apple-touch-icon, the home-screen meta tags (standalone,
+  status bar, app title) and `viewport-fit=cover`, so the app runs full screen and the floating
+  tab bar clears the home indicator through the safe-area insets.
+- **Opens offline:** a service worker that precaches the exported app shell (HTML, JavaScript,
+  fonts, icons), so the installed app starts without a connection and the sync skeleton's local
+  store can do its job. Updates arrive on the next launch after a new version is deployed;
+  nothing is cached across versions.
+- **Dev stays clean:** the service worker is only registered in the exported build, never by the
+  dev server.
 
 ## Notes
 
-- Inline spec: implementation plan Phase 1 "Sync skeleton: local store, checkpoint read, batch
-  write, `etag` per row (PS Tech Stack)"; decisions log N10 part 3 "the offline local store works
-  on web as well as on iOS and Android".
-- No real table syncs yet: the first ones (accounts, wallets, transactions) come with Phase 2,
-  after the database spec. The skeleton is proven with a table the API test makes for itself.
-- Decided by Nikola on 2026-11-29: synced rows get their UUIDv7 on the device; IndexedDB on the
-  web, SQLite on Android (decisions log "Sync").
+- Inline spec: decisions log "iOS launches as a home-screen web app" (Nikola, 2026-11-29);
+  implementation plan Phase 1 "Done when: sign-up, sign-in with MFA, profile edit and sign-out
+  work on all three platforms"; design system §15 (web icons, manifest colours `#0F3B57` and
+  `#EEEAE2`).
+- Expo 58 docs (guides/progressive-web-apps, guides/publishing-websites): with `web.output:
+  "single"`, `public/index.html` is the HTML template and files in `public/` are copied to the root
+  of `dist/`; Expo does not generate a manifest from `app.json`. The guide suggests Workbox for the
+  service worker.
+- No real iPhone in the cloud: the checks are Chromium's manifest and installability reports and
+  an offline launch; the iPhone itself is checked by Nikola.
 
 ## History
 
@@ -54,7 +58,7 @@ Entry shape — adapt, don't pad:
   the app cannot detect these, so if it is not written here it is lost.
 -->
 
-### 2026-11-29 — Project foundation (branch `claude/project-thread-bin3jr`, merged `9225be2` via PR #1, **v0.2.0**)
+### 2026-11-29 — Project foundation (branch `claude/project-thread-bin3jr`, merged `692b5c2` via PR #1, **v0.2.0**)
 
 - Spec: inline (implementation plan Phase 0 and Phase 1, decisions log), no file. Dev doc:
   `docs/2026-11-29/project-foundation.md`.
@@ -101,7 +105,7 @@ Entry shape — adapt, don't pad:
   set the Worker secrets `BETTER_AUTH_SECRET`, `ENCRYPTION_KEK`, `BETTER_AUTH_URL`,
   `TRUSTED_ORIGINS` with `wrangler secret put`; write the Neon project name into `CLAUDE.md`.
 
-### 2026-11-29 — Profile and security settings (branch `claude/project-thread-bin3jr`, merged `116c86b` via PR #3, **v0.3.0**)
+### 2026-11-29 — Profile and security settings (branch `claude/project-thread-bin3jr`, merged `24d99ac` via PR #3, **v0.3.0**)
 
 - Spec: inline (implementation plan Phase 1 exit criteria "profile edit" and "sign-in with MFA";
   feature spec F-SEC-01, F-SEC-02), no file. Dev doc:
@@ -144,8 +148,8 @@ Entry shape — adapt, don't pad:
   PR and flagged its commits (author `Claude <noreply@anthropic.com>`, no `Signed-off-by`); it was
   set to pass before the merge. **Decided by Nikola, 2026-11-29:** no Claude attribution anywhere
   (commit authors, trailers, PR descriptions); commits are authored and signed off as
-  `nstefan55 <121696125+nstefan55@users.noreply.github.com>` (`git commit -s`). Commits already on
-  main keep their old author; main's history is not rewritten.
+  `nstefan55 <121696125+nstefan55@users.noreply.github.com>` (`git commit -s`). Main's older
+  commits were rewritten to match after PR #4 (see the 2026-11-29 history-rewrite entry below).
 - **Not verified:** native Android and iOS builds (including "Open in authenticator app", which
   only shows on native); the desktop sidebar layout (settings span the full width until it lands);
   email change and account deletion (out of scope); password-hash CPU time on the Workers free plan.
@@ -155,7 +159,7 @@ Entry shape — adapt, don't pad:
   both together. Once wallets exist (Phase 2), changing the base currency must re-derive totals,
   never rewrite stored amounts.
 
-### 2026-11-29 — Tablet and desktop layouts (branch `claude/project-thread-bin3jr`, **v0.4.0**)
+### 2026-11-29 — Tablet and desktop layouts (branch `claude/project-thread-bin3jr`, merged `af2f480` via PR #4, **v0.4.0**)
 
 - Spec: inline (implementation plan Phase 1 "App shell", design system §6.2 and §6.3, the
   "Dashboard, web" artboard of the App UI design), no file. Dev doc:
@@ -191,7 +195,7 @@ Entry shape — adapt, don't pad:
 - Must not be tidied up: `AppShell` renders the same tree on every size (an empty navigation slot
   on phones) so crossing a breakpoint never remounts the navigator.
 
-### 2026-11-29 — Banner, bottom sheet and inspector (branch `claude/project-thread-bin3jr`, **v0.5.0**)
+### 2026-11-29 — Banner, bottom sheet and inspector (branch `claude/project-thread-bin3jr`, merged `af2f480` via PR #4, **v0.5.0**)
 
 - Spec: inline (implementation plan Phase 1 base components; design system §8.2, §8.3, §10), no
   file. Dev doc: `docs/2026-11-29/banner-bottom-sheet-and-inspector.md`.
@@ -225,7 +229,7 @@ Entry shape — adapt, don't pad:
 - **Not verified:** native iOS and Android (the drag, the Android back gesture, the modal's safe
   areas); a screen reader reading the banner as a status update.
 
-### 2026-11-29 — Sync skeleton (branch `claude/project-thread-bin3jr`, **v0.6.0**)
+### 2026-11-29 — Sync skeleton (branch `claude/project-thread-bin3jr`, merged `af2f480` via PR #4, **v0.6.0**)
 
 - Spec: inline (implementation plan Phase 1 "Sync skeleton"; project spec API & sync; TickTick
   research §15), no file. Dev doc: `docs/2026-11-29/sync-skeleton.md`.
@@ -280,3 +284,74 @@ Entry shape — adapt, don't pad:
   engine (a sync still running after sign-out would refill the cleared store); the cached rows in
   `SyncEngine.rows()`.
 
+### 2026-11-29 — Main's history rewritten (no version bump; main at `03dd9c6`)
+
+- **Decided by Nikola, 2026-11-29**, after PR #4 merged ("toggle the ruleset"). This reverses his
+  earlier choice the same day to leave main's history as it was.
+- Every commit on main is now authored and committed by
+  `nstefan55 <121696125+nstefan55@users.noreply.github.com>` with a `Signed-off-by` line. The
+  `Co-Authored-By` and `Claude-Session` trailers and the `claude/…` branch names in merge subjects
+  are gone, and original dates are kept. File contents are byte-for-byte the same as before.
+  The one exception is `.gitleaksignore`, whose fingerprint now names `000ef95` (was `b6fefbf`).
+- The force-push ran from Nikola's PC, with the "main" ruleset (which blocks non-fast-forward
+  pushes) switched off for the push and then back on. Backups of the old main were kept on that PC.
+- Hashes in this file were updated to the new commits. The merges are PR #1 `692b5c2` (was
+  `9225be2`), PR #3 `24d99ac` (was `116c86b`) and PR #4 `af2f480` (was `ca6b43c`). CI passed on
+  the new main. The stale `claude/project-thread-uq1f8q` branch was deleted.
+- Afterwards, from Nikola's PC: the local folder was reset to the new main, and the
+  `20261129164634_sync_state` migration was applied to the Neon **dev** branch only (production
+  untouched). `/health` and `/api/v1/sync` (401 signed out) answered against it.
+- **Trap:** GitHub keeps the old commits on the merged pull requests #1 to #4, so the old authors
+  are still visible there. Any clone made before the rewrite must be reset to the new main
+  (`git fetch origin && git reset --hard origin/main` on a clean tree). Merging an old branch
+  would bring the old history back.
+
+### 2026-11-29 — iPhone home-screen app (branch `claude/project-thread-bin3jr`, **v0.7.0**)
+
+- Spec: inline (decisions log "iOS launches as a home-screen web app"; implementation plan Phase 1
+  "works on all three platforms"; design system §15), no file. Dev doc:
+  `docs/2026-11-29/iphone-home-screen-app.md`.
+- **Decisions:** Nikola asked to "Continue" Phase 1; the home-screen web app is how iOS launches
+  (his decision, 2026-11-29), and nothing yet made the web app installable or able to open
+  offline. Taken by recommendation, not by the owner: a hand-written service worker (about 30
+  lines) instead of Workbox, so no new dependency and nothing to keep in step with Expo; it is
+  written by `scripts/build-sw.mjs` after `expo export`, so the dev server never registers one;
+  no `skipWaiting` (a new version takes over on the next launch, because route chunks load lazily
+  and a page running old code would ask for files the new cache lacks); the status bar style is
+  `default` (dark text on Stone, light on Night) rather than `black-translucent`; font weights are
+  imported one by one, which cut the export from 14 MB / 84 files to 6.3 MB / 56 files; on the web
+  only the user id and session expiry are remembered in `localStorage`, never the token;
+  `app.json`'s `web.themeColor` was removed because `public/index.html` now sets `theme-color`
+  per colour scheme.
+- **Found while building, not by tests:** opening the app with the API unreachable was read as
+  "signed out". BetterAuth's `useSession()` returns no data and an `error` then; the root layout
+  showed sign-in and `SyncProvider` cleared the device store, unsent changes included. That would
+  have hit every offline launch of the installed app. Now "no data and an error" is unknown:
+  `_layout.tsx` falls back to the remembered user on the web, and `SyncProvider` takes
+  `signedOut`, true only when the server has said nobody is signed in, and leaves the store alone
+  while the session is unknown.
+- **Traps:** Cloudflare Pages and `wrangler pages dev` answer `/index.html` with a 308 to `/`, and a
+  redirected response can't answer a navigation, so the precache lists `/`. `public/assets/` is
+  reserved by Expo, so the icons are in `public/icons/`. The package index of
+  `@expo-google-fonts/*` pulls in every weight. Two `wrangler` processes at once need different
+  `--inspector-port`s.
+- Verified: lint and type check clean; 46 domain and 34 API tests pass (against a real Postgres
+  16; no new unit tests, as the change is in the app, which has none); `pnpm build` passes.
+  Chromium at 390 px against `wrangler pages dev dist` and `wrangler dev`: Chrome's manifest report
+  and installability check have no errors; the service worker activates, controls the page and
+  holds 54 files; the head has `viewport-fit=cover`, both theme colours, the home-screen tags and
+  the 180 px touch icon; the remembered session holds no token. With both servers stopped and the
+  browser offline: the app opens signed in on the dashboard with the offline banner, all seven
+  fonts load, the device store keeps its owner, and `/settings/profile` opens. After sign-out the
+  memory and the store are empty and an offline launch shows sign-in. A new build installs and
+  waits while a page is open; after a relaunch only the new cache is left. **Mutation check:**
+  without the store guard in `SyncProvider`, a launch with the API down and nobody remembered
+  cleared the device store; with it, the store was kept.
+- **Not verified:** a real iPhone (Add to Home Screen, the `default` status bar in light and dark,
+  the home-indicator inset, IndexedDB and the service worker in a home-screen app) — Nikola
+  checks it; Android's install prompt on a phone; a Cloudflare Pages deploy (no preview address
+  yet). Signing out while offline does nothing until the app is back online, and the More
+  screen's email line is blank offline.
+- **Must not be tidied up:** the `error` check in `_layout.tsx` and the `signedOut` guard in
+  `SyncProvider` (without them an offline launch clears unsent changes); `/` instead of
+  `/index.html` in the precache; the per-weight font imports; the absence of `skipWaiting`.

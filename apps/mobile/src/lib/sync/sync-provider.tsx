@@ -35,12 +35,21 @@ async function openEngine(userId: string | null): Promise<SyncEngine | null> {
   return SyncEngine.open(store, syncTransport, newId);
 }
 
+interface SyncProviderProps {
+  /** The signed-in user, or null while signed out or while the session is unknown. */
+  userId: string | null;
+  /** True only when the server has said nobody is signed in; an unreachable server is not that. */
+  signedOut: boolean;
+  children: ReactNode;
+}
+
 /**
  * Keeps the device's copy in step with the server for the signed-in user: on start, when the
  * device comes back online, when the app returns to the foreground, shortly after a local write,
- * and every few minutes. Signing out closes the engine and clears the device store.
+ * and every few minutes. Signing out closes the engine and clears the device store; a session
+ * that can't be checked (offline, server error) leaves the store as it is.
  */
-export function SyncProvider({ userId, children }: { userId: string | null; children: ReactNode }) {
+export function SyncProvider({ userId, signedOut, children }: SyncProviderProps) {
   const [opened, setOpened] = useState<{ userId: string; engine: SyncEngine } | null>(null);
   const [status, setStatus] = useState<SyncStatus>("starting");
   const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
@@ -49,6 +58,8 @@ export function SyncProvider({ userId, children }: { userId: string | null; chil
   const engine = opened && opened.userId === userId ? opened.engine : null;
 
   useEffect(() => {
+    // Unknown session: neither open the store for anyone nor clear it.
+    if (!userId && !signedOut) return;
     let current: SyncEngine | null = null;
     let cancelled = false;
     openEngine(userId).then(
@@ -63,7 +74,7 @@ export function SyncProvider({ userId, children }: { userId: string | null; chil
       cancelled = true;
       current?.close();
     };
-  }, [userId]);
+  }, [userId, signedOut]);
 
   useEffect(() => {
     if (!engine || !online) return;
