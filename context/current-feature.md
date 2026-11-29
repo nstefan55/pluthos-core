@@ -1,40 +1,36 @@
-# Current Feature: Tablet and desktop layouts
+# Current Feature: Banner, bottom sheet and inspector
 
 ## Status
 
-Completed on the branch (v0.4.0); waiting for the merge
+Completed on the branch (v0.5.0); waiting for the merge
 
 ## Goals
 
-- **Breakpoints from the tokens:** the four layout classes of design system §6.2 (Compact < 600,
-  Medium 600–1023, Expanded 1024–1439, Wide ≥ 1440 px) come from `breakpoint` in
-  `@pluthos/design/theme`. The Uniwind theme gets the same values, so `md:` means Medium, `lg:`
-  Expanded and `xl:` Wide (until now they were Tailwind's 768 / 1024 / 1280).
-- **Compact (phone):** unchanged. Floating glass tab bar with the quick-add "+" at its right end.
-- **Medium (tablet):** the tab bar becomes a 72 px side rail on the left, with the "+" at the top
-  of the rail and the five tabs below it.
-- **Expanded and Wide (desktop):** a 264 px sidebar with the wordmark, the four main tabs, a
-  "More" group holding Settings, and a button that collapses it to the rail (and back). The top
-  bar gets an "Add transaction" button beside the search bar. Screen titles use the desktop size
-  (32 / 40).
-- The sidebar or rail stays in place on the settings screens, so moving around never loses it.
-- Screen padding 20 / 24 / 32 px by class and content capped at 1200 px, as before, now on the
-  right breakpoints. No state shown by colour alone: the current tab has a filled icon, bolder
-  label and a surface background.
+- **Banner (design system §8.2):** a full-width strip under the top bar in one of the five status
+  tones, with the tone's icon, one sentence and an optional action. Tones and icons are the same
+  ones the status pill uses, from one shared table.
+- **Offline banner (§10):** every signed-in screen shows a neutral banner while the device is
+  offline, and it goes away when the connection is back. Read from `expo-network`.
+- **Bottom sheet (§8.3):** `bg.raised`, top corners `radius.xl`, a 36 × 4 px grabber, the
+  `overlay.scrim` behind it, a title and a close button. Closes on the scrim, the close button,
+  Escape on the web and the back gesture on Android.
+- **Inspector (§8.3):** the same content in a 360 px pane on the right of the screen on Expanded
+  and Wide.
+- **One way in:** a screen passes a `detail` (title, content, close) to `Screen`, and `Screen`
+  shows it as a bottom sheet or the inspector by window class. No screen chooses between them.
 
 ## Notes
 
-- Inline spec: implementation plan Phase 1 ("App shell: … side rail on Medium and sidebar on
-  Expanded (SD §6.2)"), design system §6.2 and §6.3, and the "Dashboard, web" artboard of the App
-  UI design.
-- Out of scope here, because the data or feature behind them does not exist yet: the sidebar's
-  account and wallet list with balances (Phase 2 wallets), the privacy toggle (F-SEC-06), the
-  login switcher (Q12), the `Ctrl K` command menu, and the list + detail and inspector panes.
-  The banner, bottom sheet and inspector components come next.
-- The sidebar's collapsed state lasts for the session only; keeping it per device belongs with
-  Settings › Appearance.
-- The design's "More" group also lists Net worth and planning, Habits and Reports; each joins the
-  sidebar when its screen exists.
+- Inline spec: implementation plan Phase 1 ("the base components — button, input, card, list row,
+  status pill, banner, bottom sheet and inspector (SD §8)"), design system §8.2, §8.3 and §10.
+- The banner's first real use is the offline notice. The bottom sheet and inspector get theirs in
+  Phase 2 (quick add, transaction detail) and Phase 3 ("how is this calculated" for
+  Safe-to-Spend); until then they are checked in the browser through a temporary route that is
+  not committed.
+- Medium (tablet) has no list + detail pane yet, so a detail opens as the bottom sheet there,
+  centred and capped in width.
+- Out of scope: dialog, toast and loading skeleton (also §8.3), the quick-add sheet itself
+  (Phase 2), and queued offline edits with the "pending" clock (sync, later in Phase 1).
 
 ## History
 
@@ -198,3 +194,37 @@ Entry shape — adapt, don't pad:
   the left safe-area inset).
 - Must not be tidied up: `AppShell` renders the same tree on every size (an empty navigation slot
   on phones) so crossing a breakpoint never remounts the navigator.
+
+### 2026-11-29 — Banner, bottom sheet and inspector (branch `claude/project-thread-bin3jr`, **v0.5.0**)
+
+- Spec: inline (implementation plan Phase 1 base components; design system §8.2, §8.3, §10), no
+  file. Dev doc: `docs/2026-11-29/banner-bottom-sheet-and-inspector.md`.
+- **Decisions:** Nikola asked to "review and continue" after the layouts commit; the review found
+  nothing to fix, and these three were the base components Phase 1 still lacked. Taken by
+  recommendation, not by the owner: a screen hands `Screen` a `detail` and `Screen` picks the
+  inspector (Expanded, Wide) or the bottom sheet (Compact, Medium), so no screen decides; on
+  tablets the sheet is centred and capped at 640 px until list + detail panes exist; the offline
+  notice is the banner's first real use, with honest copy because nothing queues offline yet; the
+  sheet closes on a drag of 80 px or more from its header; the banner's action is an underlined
+  text button in the tone's text colour.
+- **Deliberately not done:** no screen opens a sheet or inspector yet. Their first uses are quick
+  add and transaction detail (Phase 2) and "how is this calculated" (Phase 3). The Safe-to-Spend
+  explanation was considered and left for Phase 3, where the plan puts it. Dialog, toast and
+  loading skeleton are not built.
+- **Found in the browser, not by tests:** React Native Web's `Modal` is itself a
+  `role="dialog"` with `aria-modal`, so a dialog role on the sheet made two nested dialogs; the
+  label now goes on the `Modal`. Dragging the sheet with a mouse worked once and then never again:
+  the first drag selected the title text, and the browser then started a native text drag on the
+  next press, which swallows the move events. The header is `select-none`. With only
+  `onMoveShouldSetPanResponder`, the header never became the responder on the web; it now claims
+  the press at the start (the close button inside still claims its own presses first).
+- Verified: lint and type check clean; 32 domain and 23 API tests pass (no new unit tests, UI
+  only); `pnpm build` passes; design-token drift check passes. In Chromium against `wrangler dev`,
+  through a temporary route that was deleted before the commit: five banner tones and the action;
+  the sheet at 390 px closes on Escape, the X, the scrim, and a long drag with mouse and with
+  touch, stays open after a short drag, and keeps keyboard focus inside; going offline shows the
+  banner and coming back hides it; at 800 px the sheet is centred at 640 px; at 1280 px the
+  detail is a 360 px inspector on the right and closes with its X; resizing from 1280 to 390 px
+  with it open turns it into the sheet; light and dark; no console errors.
+- **Not verified:** native iOS and Android (the drag, the Android back gesture, the modal's safe
+  areas); a screen reader reading the banner as a status update.
