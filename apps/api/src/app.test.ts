@@ -16,7 +16,8 @@ const ORIGIN = "http://localhost:8081";
 
 const env: Env = {
   DATABASE_URL,
-  BETTER_AUTH_SECRET: "test-secret-that-is-long-enough-0123456789",
+  // Made per run, so no secret-looking literal sits in the repository (gitleaks flags one).
+  BETTER_AUTH_SECRET: `test-${crypto.randomUUID()}`,
   BETTER_AUTH_URL: "http://localhost:8787",
   TRUSTED_ORIGINS: ORIGIN,
   ENCRYPTION_KEK: btoa(String.fromCharCode(...new Uint8Array(32).fill(1))),
