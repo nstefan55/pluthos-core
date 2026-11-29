@@ -1,36 +1,32 @@
-# Current Feature: Banner, bottom sheet and inspector
+# Current Feature: Sync skeleton
 
 ## Status
 
-Completed on the branch (v0.5.0); waiting for the merge
+Completed on the branch (v0.6.0); waiting for the merge
 
 ## Goals
 
-- **Banner (design system §8.2):** a full-width strip under the top bar in one of the five status
-  tones, with the tone's icon, one sentence and an optional action. Tones and icons are the same
-  ones the status pill uses, from one shared table.
-- **Offline banner (§10):** every signed-in screen shows a neutral banner while the device is
-  offline, and it goes away when the connection is back. Read from `expo-network`.
-- **Bottom sheet (§8.3):** `bg.raised`, top corners `radius.xl`, a 36 × 4 px grabber, the
-  `overlay.scrim` behind it, a title and a close button. Closes on the scrim, the close button,
-  Escape on the web and the back gesture on Android.
-- **Inspector (§8.3):** the same content in a 360 px pane on the right of the screen on Expanded
-  and Wide.
-- **One way in:** a screen passes a `detail` (title, content, close) to `Screen`, and `Screen`
-  shows it as a bottom sheet or the inspector by window class. No screen chooses between them.
+- **Protocol in the shared package:** checkpoint read (`GET /api/v1/sync?checkpoint=N`), batch write
+  (`POST /api/v1/batch/{entity}` with `{ add, update, delete }` → `{ id2etag, id2error }`), an `etag`
+  per row, soft deletes (project spec, API & sync; TickTick research §15).
+- **Server:** one change counter per user; a pull reads every synced table in one snapshot; a batch
+  applies in one transaction; every statement is scoped to the signed-in user; an entity is a
+  migration plus a registry entry.
+- **Client:** a local store per platform, an outbox of local changes that works offline, and a
+  sync engine that pushes the outbox and then pulls. What the app shows is the server's rows with
+  the outbox laid over them.
+- **App wiring:** sync on start, on reconnect, on returning to the foreground, shortly after a
+  local write and every few minutes; the store is cleared on sign-out.
 
 ## Notes
 
-- Inline spec: implementation plan Phase 1 ("the base components — button, input, card, list row,
-  status pill, banner, bottom sheet and inspector (SD §8)"), design system §8.2, §8.3 and §10.
-- The banner's first real use is the offline notice. The bottom sheet and inspector get theirs in
-  Phase 2 (quick add, transaction detail) and Phase 3 ("how is this calculated" for
-  Safe-to-Spend); until then they are checked in the browser through a temporary route that is
-  not committed.
-- Medium (tablet) has no list + detail pane yet, so a detail opens as the bottom sheet there,
-  centred and capped in width.
-- Out of scope: dialog, toast and loading skeleton (also §8.3), the quick-add sheet itself
-  (Phase 2), and queued offline edits with the "pending" clock (sync, later in Phase 1).
+- Inline spec: implementation plan Phase 1 "Sync skeleton: local store, checkpoint read, batch
+  write, `etag` per row (PS Tech Stack)"; decisions log N10 part 3 "the offline local store works
+  on web as well as on iOS and Android".
+- No real table syncs yet: the first ones (accounts, wallets, transactions) come with Phase 2,
+  after the database spec. The skeleton is proven with a table the API test makes for itself.
+- Decided by Nikola on 2026-11-29: synced rows get their UUIDv7 on the device; IndexedDB on the
+  web, SQLite on Android (decisions log "Sync").
 
 ## History
 
@@ -228,3 +224,59 @@ Entry shape — adapt, don't pad:
   with it open turns it into the sheet; light and dark; no console errors.
 - **Not verified:** native iOS and Android (the drag, the Android back gesture, the modal's safe
   areas); a screen reader reading the banner as a status update.
+
+### 2026-11-29 — Sync skeleton (branch `claude/project-thread-bin3jr`, **v0.6.0**)
+
+- Spec: inline (implementation plan Phase 1 "Sync skeleton"; project spec API & sync; TickTick
+  research §15), no file. Dev doc: `docs/2026-11-29/sync-skeleton.md`.
+- **Decisions by Nikola (decision cards, 2026-11-29):** synced rows get their UUIDv7 on the device
+  that makes them, so they can be made offline (the CLAUDE.md id rule and invariant 7 now say so;
+  server-made ids with temporary ids on the device was not chosen); the local store is IndexedDB
+  on the web and SQLite (`expo-sqlite`) on Android and native iOS (`expo-sqlite` everywhere was not
+  chosen: experimental on the web, a 640 KB WebAssembly file, and COOP and COEP headers). Both are
+  in `context/decisions-log.md`.
+- **Taken by recommendation, not by the owner:** the etag is the user's change number at the row's
+  last write, so one column serves as version and checkpoint; a per-user counter row
+  (`sync_state`) serialises a user's batches, which is what makes "everything after N" safe (a
+  Postgres sequence would let a later number commit first and be skipped); a pull reads all tables
+  in one repeatable-read snapshot; on a conflict the device's changed fields win and the server's
+  other fields stay (a delete always wins and carries no etag); one generic SQL layer for every
+  synced table, with names checked by `defineEntity()` and values always bound, instead of
+  per-model Prisma code, so the owner check lives in one place and is tested now; the client
+  logic lives in `packages/domain` because that is where unit tests run (the app has none);
+  routes are under `/api/v1` so the existing CORS applies; a POST must be JSON and, when it has
+  an `Origin`, a trusted one; batches keep local order, cut into runs per entity, so a row
+  reaches the server before a row pointing at it; the device store is cleared on sign-out and
+  when another user signs in.
+- **Deliberately not done:** no synced table (Phase 2); no "pending" clock or status in the UI,
+  and the offline banner still says nothing saves offline (true until there is something to
+  save); no warning on sign-out with unsent changes (Phase 2 must add one, because sign-out
+  clears the store); no tombstone purge; no check that a reference column points at the same
+  user's row (Phase 2 must add it with the first table that references another); no savepoint per
+  item, so a database error in one item fails its whole batch with a 500.
+- **Found on the way:** `pnpm lint` failed on `bottom-sheet.tsx` from v0.5.0 (`react-hooks/refs`
+  on the gesture handlers, which read the close callback through a ref only inside callbacks). It
+  is now a commented, line-level exception. v0.5.0 had been committed without a clean lint run.
+  Also: the React Compiler may cache `engine.rows(entity)` if a hook re-renders by a counter, so
+  the engine keeps one array per entity until the next change and `useSyncedRows` reads it with
+  `useSyncExternalStore`.
+- Verified: lint and type check clean; 46 domain tests (14 new) and 34 API tests (11 new, against
+  a real Postgres 16) pass; `pnpm build` passes (Worker 1.73 MB gzipped) and the web export has no
+  WebAssembly; design-token drift check passes. Mutation checks: removing the owner condition
+  from the pull, update, delete or own-row lookup, the etag check, the counter step or the origin
+  check turns a named API test red; breaking conflict rebasing, retried adds, the add-then-delete
+  shortcut, the overlay of local edits, the etag hand-off between queued edits or the closed-engine
+  guard turns a named domain test red. Not mutation-tested: the repeatable-read snapshot
+  (a timing race). In Chromium against `wrangler dev`, through a temporary table, entity and
+  screen removed before the commit: two adds and a rename made offline show as pending and sit
+  in IndexedDB (2 outbox entries); on reconnect they sync (2 rows, empty outbox); a second
+  browser signed in as the same user sees them; a delete there reaches the first on its next
+  sync; signing out empties the store and the next user's store is theirs; no console errors.
+- **Not verified:** Android and native iOS (the SQLite store, `expo-crypto` ids, the cookie on
+  sync requests); the iPhone home-screen app (IndexedDB is expected to work there, not tried);
+  Hyperdrive and Neon with repeatable-read transactions.
+- **Must not be tidied up:** the `sync_state` row lock in `takeChangeNumbers` (without it a pull
+  can skip a change); the repeatable-read option in `pullChanges`; `guarded()` storage in the
+  engine (a sync still running after sign-out would refill the cleared store); the cached rows in
+  `SyncEngine.rows()`.
+

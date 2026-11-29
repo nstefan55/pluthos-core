@@ -11,6 +11,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { useSession } from "@/lib/auth-client";
+import { SyncProvider } from "@/lib/sync/sync-provider";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -41,6 +42,7 @@ export default function RootLayout() {
 
   const signedIn = Boolean(session?.user);
   return (
+    <SyncProvider userId={session?.user.id ?? null}>
     <AppShell signedIn={signedIn}>
       <StatusBar style="auto" />
       <Stack screenOptions={{ headerShown: false }}>
@@ -54,5 +56,6 @@ export default function RootLayout() {
         </Stack.Protected>
       </Stack>
     </AppShell>
+    </SyncProvider>
   );
 }

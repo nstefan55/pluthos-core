@@ -31,6 +31,7 @@ model User {
   sessions         Session[]
   signInMethods    SignInMethod[]
   twoFactors       TwoFactor[]
+  syncState        SyncState?
 
   @@map("user")
 }
@@ -95,4 +96,18 @@ model TwoFactor {
   @@index([secret])
   @@index([userId])
   @@map("two_factor")
+}
+
+// ── Sync ─────────────────────────────────────────────────────────────────────
+// One change counter per user. A batch write takes its numbers while holding this row's lock, so a
+// user's changes commit in counter order and a pull "after N" never misses one. Every synced table
+// carries `owner_id`, `etag` (the change number of the row's last write, indexed with the owner)
+// and `deleted` (rows are never removed, so other devices learn of the delete).
+
+model SyncState {
+  userId  String @id @map("user_id") @db.Uuid
+  counter BigInt @default(0)
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sync_state")
 }

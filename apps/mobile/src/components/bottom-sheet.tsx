@@ -21,6 +21,8 @@ export function BottomSheet({ title, content, onClose }: Detail) {
   useEffect(() => {
     close.current = onClose;
   });
+  // The ref is read only inside the gesture callbacks, never during render.
+  // eslint-disable-next-line react-hooks/refs
   const [pan] = useState(() =>
     PanResponder.create({
       // The close button inside the header claims its own presses first, so this only takes the rest.
