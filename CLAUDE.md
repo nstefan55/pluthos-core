@@ -67,12 +67,11 @@ These are mirrored in `context/codebase-map.md` → Invariants.
 
 ## Neon MCP — Guardrails
 
-The Neon project does not exist yet. Until it does, no Neon MCP call is allowed at all. When it
-is created, write its name below and remove this paragraph.
-
-- **Project**: the Pluthos Core project only (name: _not created yet_). Never touch any other project.
+- **Project**: the Pluthos Core project only (name: `Pluthos Core`, id `crimson-truth-34662595`,
+  in the org "Nikola's Org", AWS Frankfurt, created 2026-11-29). The same Neon account holds
+  other, unrelated projects: never touch any of them.
 - **Branch**: development branches only (`dev` and per-pull-request preview branches). Never
-  target the production branch (`main`) for anything, including reads.
+  target the production branch (the project's default branch) for anything, including reads.
 - **Read-only allowlist** (only these are ever permitted): `list_projects`, `describe_project`,
   `describe_branch`, `get_database_tables`, `describe_table_schema`, `explain_sql_statement`,
   and `run_sql` with `SELECT` or `EXPLAIN` only.
