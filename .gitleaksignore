@@ -2,5 +2,5 @@
 # Add a line ONLY after checking the finding by hand, with the reason above it.
 
 # Test fixture: a made-up BETTER_AUTH_SECRET in the API test setup, never a real key.
-# Replaced by a per-run value in a88fd9d; the old commit stays in the PR's history.
-b6fefbfd327b5f91b4106c1388145bca710fe7ca:apps/api/src/app.test.ts:generic-api-key:19
+# Replaced by a per-run value in 0f6ff29; the old commit stays in the PR's history.
+000ef95c758b299336ff8f0cfdbd5e9d88eafdbd:apps/api/src/app.test.ts:generic-api-key:19
