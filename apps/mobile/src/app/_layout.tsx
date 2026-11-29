@@ -9,6 +9,7 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
+import { AppShell } from "@/components/app-shell";
 import { useSession } from "@/lib/auth-client";
 
 SplashScreen.preventAutoHideAsync();
@@ -40,7 +41,7 @@ export default function RootLayout() {
 
   const signedIn = Boolean(session?.user);
   return (
-    <>
+    <AppShell signedIn={signedIn}>
       <StatusBar style="auto" />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Protected guard={signedIn}>
@@ -52,6 +53,6 @@ export default function RootLayout() {
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
       </Stack>
-    </>
+    </AppShell>
   );
 }

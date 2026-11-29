@@ -1,15 +1,25 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { LucideIcon } from "lucide-react-native";
 import { ActivityIndicator, Pressable, Text } from "react-native";
+import { type ColorToken, Icon } from "./icon";
 
 interface ButtonProps {
   label: string;
   onPress: () => void;
   variant?: "primary" | "secondary" | "text";
+  /** A leading icon, e.g. the "+" of "Add transaction". */
+  icon?: LucideIcon;
   /** Spoken label when the visible one needs context, e.g. which device "Sign out" acts on. */
   accessibilityLabel?: string;
   loading?: boolean;
   disabled?: boolean;
 }
+
+const ICON_COLOR: Record<NonNullable<ButtonProps["variant"]>, ColorToken> = {
+  primary: "action-primary-text",
+  secondary: "primary",
+  text: "link",
+};
 
 /** Design system §8.1: 48 px high, radius md, one primary per screen; "text" is the 44 px link-style button. */
 export function Button({
@@ -19,6 +29,7 @@ export function Button({
   loading = false,
   disabled = false,
   accessibilityLabel,
+  icon,
 }: ButtonProps) {
   const inactive = disabled || loading;
   const container = {
@@ -40,12 +51,15 @@ export function Button({
       aria-busy={loading}
       disabled={inactive}
       onPress={onPress}
-      className={`flex-row items-center justify-center rounded-md ${inactive ? inactiveBox : container}`}
+      className={`flex-row items-center justify-center gap-2 rounded-md ${inactive ? inactiveBox : container}`}
     >
       {loading ? (
         <ActivityIndicator />
       ) : (
-        <Text className={`font-sans-semibold text-base ${inactive ? "text-disabled" : text}`}>{label}</Text>
+        <>
+          {icon && !inactive ? <Icon icon={icon} size={20} color={ICON_COLOR[variant]} /> : null}
+          <Text className={`font-sans-semibold text-base ${inactive ? "text-disabled" : text}`}>{label}</Text>
+        </>
       )}
     </Pressable>
   );
