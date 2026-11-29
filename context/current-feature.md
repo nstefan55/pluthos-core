@@ -1,34 +1,40 @@
-# Current Feature: Profile and security settings
+# Current Feature: Tablet and desktop layouts
 
 ## Status
 
-Completed (merged `116c86b` via PR #3, v0.3.0)
+Completed on the branch (v0.4.0); waiting for the merge
 
 ## Goals
 
-- **Profile (F-SEC-01):** a signed-in user can change their name, base currency and region
-  (locale), and sees a preview of how amounts and dates will look. Base currency and locale are
-  stored on the user, validated on the server, and picked from fixed lists in `@pluthos/domain`.
-- **Sign-up picks a sensible region:** the device's locale, matched to the supported list
-  (exact tag, then same language), falling back to `hr-HR`. Base currency defaults to EUR.
-- **Two-factor (F-SEC-02):** turn on with password → QR code and the key for manual entry →
-  confirm with a 6-digit code → backup codes shown once. Turn off and make new backup codes,
-  each behind the password.
-- **Password:** change it (current + new, 12-character minimum); other devices are signed out.
-- **Signed-in devices (F-SEC-02, proposed):** list sessions, sign out one, or every other one.
-- More tab links to Profile and Security; both screens work at phone and desktop widths, light
-  and dark, with no state shown by colour alone.
+- **Breakpoints from the tokens:** the four layout classes of design system §6.2 (Compact < 600,
+  Medium 600–1023, Expanded 1024–1439, Wide ≥ 1440 px) come from `breakpoint` in
+  `@pluthos/design/theme`. The Uniwind theme gets the same values, so `md:` means Medium, `lg:`
+  Expanded and `xl:` Wide (until now they were Tailwind's 768 / 1024 / 1280).
+- **Compact (phone):** unchanged. Floating glass tab bar with the quick-add "+" at its right end.
+- **Medium (tablet):** the tab bar becomes a 72 px side rail on the left, with the "+" at the top
+  of the rail and the five tabs below it.
+- **Expanded and Wide (desktop):** a 264 px sidebar with the wordmark, the four main tabs, a
+  "More" group holding Settings, and a button that collapses it to the rail (and back). The top
+  bar gets an "Add transaction" button beside the search bar. Screen titles use the desktop size
+  (32 / 40).
+- The sidebar or rail stays in place on the settings screens, so moving around never loses it.
+- Screen padding 20 / 24 / 32 px by class and content capped at 1200 px, as before, now on the
+  right breakpoints. No state shown by colour alone: the current tab has a filled icon, bolder
+  label and a surface background.
 
 ## Notes
 
-- Inline spec: implementation plan Phase 1 ("Done when: sign-up, sign-in with MFA, profile
-  edit and sign-out work on all three platforms") and feature spec F-SEC-01, F-SEC-02.
-- Out of scope here: email change (needs the Resend flow), default budgeting method (only
-  zero-based exists, Q3), notification settings, data export (F-TAX-03, Phase 4), account
-  deletion, passkeys (N8) and the account switcher (Q12) until their prototypes pass.
-- Date format follows the locale through `Intl`; there is no separate date-format setting.
-- Base currency can change freely while there is no money data. Once wallets exist (Phase 2),
-  changing it must re-derive totals, not rewrite stored amounts.
+- Inline spec: implementation plan Phase 1 ("App shell: … side rail on Medium and sidebar on
+  Expanded (SD §6.2)"), design system §6.2 and §6.3, and the "Dashboard, web" artboard of the App
+  UI design.
+- Out of scope here, because the data or feature behind them does not exist yet: the sidebar's
+  account and wallet list with balances (Phase 2 wallets), the privacy toggle (F-SEC-06), the
+  login switcher (Q12), the `Ctrl K` command menu, and the list + detail and inspector panes.
+  The banner, bottom sheet and inspector components come next.
+- The sidebar's collapsed state lasts for the session only; keeping it per device belongs with
+  Settings › Appearance.
+- The design's "More" group also lists Net worth and planning, Habits and Reports; each joins the
+  sidebar when its screen exists.
 
 ## History
 
@@ -156,3 +162,39 @@ Entry shape — adapt, don't pad:
   server's `user.additionalFields` by hand because the app cannot import `apps/api`, so change
   both together. Once wallets exist (Phase 2), changing the base currency must re-derive totals,
   never rewrite stored amounts.
+
+### 2026-11-29 — Tablet and desktop layouts (branch `claude/project-thread-bin3jr`, **v0.4.0**)
+
+- Spec: inline (implementation plan Phase 1 "App shell", design system §6.2 and §6.3, the
+  "Dashboard, web" artboard of the App UI design), no file. Dev doc:
+  `docs/2026-11-29/tablet-and-desktop-layouts.md`.
+- **Decisions:** Nikola asked to "review and continue"; the review of Phase 1 against main found
+  the side rail and sidebar to be the next missing piece of the app shell. Taken by
+  recommendation, not by the owner: the navigation lives in an `AppShell` beside the root stack
+  rather than inside the tabs (so the settings screens keep it, with no route moves); the sidebar's
+  More group holds only Settings, which opens the More screen, until Net worth, Habits and Reports
+  exist; collapsing the desktop sidebar shows the rail, and the collapsed state is not saved; on
+  the collapsed rail the "+" gives way to "Expand sidebar" because the top bar has "Add
+  transaction"; the rail marks the current tab with the same surface pill as the sidebar.
+- **Breakpoints:** until now `md:` and `lg:` in the app meant Tailwind's 768 and 1024 px, not the
+  design's 600 and 1024. `packages/design/scripts/build.mjs` now writes the token breakpoints into
+  `uniwind-theme.css` after clearing Tailwind's defaults (`--breakpoint-*: initial`), so `md` 600,
+  `lg` 1024, `xl` 1440 and nothing else. Padding at 600–767 px changed from 20 to 24 px as a
+  result, which is what the design asks for.
+- **Deliberately not done:** the account and wallet list in the sidebar (Phase 2 wallets; no fake
+  balances), the privacy toggle, the login switcher, the `Ctrl K` hint and command menu, the
+  list + detail and inspector panes, and the banner, bottom sheet and inspector components (next).
+- Verified: lint and type check clean; 32 domain and 23 API tests pass (against a real Postgres
+  16; no new unit tests, as the change is UI only); `pnpm build` passes (Worker 1.72 MB gzipped)
+  and the exported web CSS has only the 600, 1024 and 1440 px breakpoints; design-token drift
+  check passes. Chromium walkthrough against `wrangler dev` at 390, 800, 1280 and 1600 px, light
+  and dark: sidebar and rail navigation, into and out of the settings screens, collapse and
+  expand, the quick-add sheet keeps the tab underneath marked, resizing from 800 to 390 px keeps
+  the current screen, no horizontal scroll at 390 px, no console errors.
+- **Trap:** the tab navigator keeps visited tabs mounted and marks the hidden ones `inert`, so a
+  Playwright `visible` filter can still count their buttons (two "Add transaction" buttons after
+  switching tab). Only one can be reached or seen.
+- **Not verified:** native tablet builds (iPad, Android tablet in landscape, where the rail adds
+  the left safe-area inset).
+- Must not be tidied up: `AppShell` renders the same tree on every size (an empty navigation slot
+  on phones) so crossing a breakpoint never remounts the navigator.
