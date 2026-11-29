@@ -1,0 +1,17 @@
+{
+  "name": "@pluthos/design",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "Design tokens for the app, the web build and the landing page. Generated; see scripts/build.mjs.",
+  "type": "module",
+  "exports": {
+    "./theme": "./src/theme.ts",
+    "./tokens.css": "./src/tokens.css",
+    "./uniwind-theme.css": "./src/uniwind-theme.css"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/build.mjs --check"
+  }
+}

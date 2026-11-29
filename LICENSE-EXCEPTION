@@ -1,0 +1,46 @@
+Pluthos Core — Additional permission for app store distribution
+================================================================
+
+Pluthos Core is licensed under the GNU Affero General Public License, version 3
+only (AGPL-3.0-only); the full text is in the LICENSE file. This file grants an
+additional permission under section 7 of that license.
+
+Additional permission under GNU AGPL version 3 section 7
+
+  If you modify this Program, or any covered work, and convey it in object code
+  form (for example, as a compiled mobile application) through a mobile
+  application store, such as the Apple App Store or Google Play, the copyright
+  holders of this Program grant you additional permission to do so under that
+  store's terms of service and usage rules, even where those terms add
+  restrictions on recipients that would otherwise conflict with the GNU AGPL,
+  such as limits on the number of devices, digital rights management or the
+  prohibition of further distribution.
+
+  This permission applies only on the following conditions:
+
+  1. The Corresponding Source of the conveyed work is made available under the
+     GNU AGPL version 3 only, as section 6 of that license requires, without
+     any store-imposed restriction on it; and
+
+  2. The conveyed work keeps this additional permission and the LICENSE file
+     intact.
+
+  You may remove this additional permission from your own copies or
+  modifications of the Program, as section 7 of the GNU AGPL allows. If you do,
+  your copies are under the GNU AGPL version 3 alone.
+
+Contributions
+
+  By contributing to Pluthos Core (see .github/CONTRIBUTING.md), you license
+  your contribution under the GNU AGPL version 3 only together with this
+  additional permission, so that the official store builds stay compliant.
+
+Name and logo
+
+  Neither the GNU AGPL nor this permission grants any right to the name
+  "Pluthos" or its logo. Forks distributed in an app store must use a
+  different name and icon.
+
+Note: this wording follows the approach of Signal's 2016 App Store
+authorization for its GPLv3 libraries. It is a draft that has not yet been
+reviewed by a lawyer (decisions log, 2026-11-22, N7 part 1).

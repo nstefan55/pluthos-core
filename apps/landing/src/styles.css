@@ -1,0 +1,241 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Colors, spacing and radii come from tokens.css (light and dark); this file only lays them out. */
+
+@font-face {
+  font-family: "Manrope";
+  src: url("/fonts/Manrope-Variable.ttf") format("truetype");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/Inter-Variable.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg-app);
+  color: var(--text-body);
+  font-family: var(--font-text);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+a {
+  color: var(--text-link);
+}
+
+a:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.top,
+main,
+.foot {
+  width: 100%;
+  max-width: 68rem;
+  margin: 0 auto;
+  padding-inline: var(--space-5);
+}
+
+.top {
+  padding-block: var(--space-6);
+}
+
+.home {
+  display: inline-block;
+  color: var(--text-primary);
+}
+
+.wordmark {
+  display: block;
+  height: 1.75rem;
+  width: auto;
+}
+
+.icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  color: var(--text-primary);
+  margin: 0;
+}
+
+h1 {
+  font-weight: 800;
+  font-size: 2.25rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+h1 span {
+  display: block;
+}
+
+h2 {
+  font-weight: 800;
+  font-size: 1.375rem;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  font-weight: 700;
+  font-size: 1.0625rem;
+  line-height: 1.4;
+}
+
+.hero {
+  padding-block: var(--space-10) var(--space-12);
+  display: grid;
+  gap: var(--space-5);
+  justify-items: start;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--status-info-bg);
+  color: var(--status-info-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.pill .icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.lead {
+  margin: 0;
+  max-width: 36rem;
+  font-size: 1.125rem;
+  line-height: 1.55;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  padding-inline: var(--space-5);
+  border-radius: var(--radius-md);
+  background: var(--action-primary-bg);
+  color: var(--action-primary-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.button:hover {
+  background: var(--action-primary-bgHover);
+}
+
+.button:active {
+  background: var(--action-primary-bgPressed);
+}
+
+.loop,
+.open {
+  padding-block: var(--space-8);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.cards {
+  list-style: none;
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}
+
+.card {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  padding: var(--space-4);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+}
+
+.card .icon {
+  color: var(--text-link);
+}
+
+.card p,
+.open p {
+  margin: 0;
+}
+
+.open p {
+  margin-top: var(--space-3);
+  max-width: 40rem;
+}
+
+.foot {
+  padding-block: var(--space-8);
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.foot p {
+  margin: 0;
+}
+
+@media (min-width: 64rem) {
+  .top,
+  main,
+  .foot {
+    padding-inline: var(--space-8);
+  }
+
+  h1 {
+    font-size: 3rem;
+    line-height: 1.1;
+  }
+
+  h2 {
+    font-size: 1.5rem;
+  }
+
+  .hero {
+    padding-block: var(--space-16);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
