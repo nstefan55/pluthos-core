@@ -1,0 +1,6 @@
+# Read by the DCO GitHub app (https://github.com/apps/dco), which checks every commit in a pull
+# request for a `Signed-off-by:` line. The app must be installed on the repository by its owner.
+require:
+  # Repository members (with write access) may push without a sign-off; outside contributors
+  # always need one. See .github/CONTRIBUTING.md.
+  members: false
