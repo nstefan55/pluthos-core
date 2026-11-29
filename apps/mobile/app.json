@@ -1,0 +1,58 @@
+{
+  "expo": {
+    "name": "Pluthos",
+    "slug": "pluthos",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "pluthos",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/icons/icon.png",
+    "ios": {
+      "bundleIdentifier": "app.pluthos.core",
+      "icon": {
+        "light": "./assets/icons/icon.png",
+        "dark": "./assets/icons/ios-dark.png",
+        "tinted": "./assets/icons/ios-tinted.png"
+      }
+    },
+    "android": {
+      "package": "app.pluthos.core",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icons/adaptive-icon.png",
+        "monochromeImage": "./assets/icons/adaptive-icon-monochrome.png",
+        "backgroundColor": "#0F3B57"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/icons/favicon.png",
+      "name": "Pluthos Core",
+      "shortName": "Pluthos",
+      "themeColor": "#0F3B57",
+      "backgroundColor": "#EEEAE2",
+      "display": "standalone"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/icons/splash-icon.png",
+          "imageWidth": 200,
+          "backgroundColor": "#EEEAE2",
+          "dark": {
+            "image": "./assets/icons/splash-icon-dark.png",
+            "backgroundColor": "#08202F"
+          }
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

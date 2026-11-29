@@ -1,10 +1,7 @@
 name: CI
 
-# Four gates on every push and PR, no stored secrets. This workflow only decides whether a commit
-# is green — it does NOT deploy. Deployment stays with the host's Git integration (pull model).
-#
-# `npm run build` is deliberately absent: it needs runtime env vars, and the host already builds
-# every push. Adding it here buys a second build and a new place to leak secrets.
+# Gates on every push and PR, no stored secrets. This workflow only decides whether a commit is
+# green — it does NOT deploy. Deploys (Cloudflare Workers and Pages) are a separate, later step.
 #
 # workflow_dispatch and the weekly schedule exist for secret-scan: on a manual or scheduled run
 # gitleaks scans the FULL history; on push it scans only the pushed range with --first-parent, so
@@ -12,13 +9,8 @@ name: CI
 # Rule: push the feature branch before `git merge --no-ff`; the schedule is the structural
 # backstop for the day the rule is forgotten.
 #
-# TEMPLATE NOTES
-# - Pluthos: `quality` and `dependency-audit` are skipped while the repo has no package.json.
-# - `migration-presence` assumes Prisma. Delete the job, or repoint the paths, for another ORM.
-# - `npx prisma generate` in `quality` exists because lint and tsc need the generated client.
-#   Delete it if you have no codegen step.
-# - `engines.node` in package.json is the ONE Node pin — `node-version-file` reads it, and most
-#   hosts read it too. Set it there, not here.
+# Node: `.nvmrc` is the version CI runs on; `engines.node` in package.json is the floor.
+# pnpm: the version comes from `packageManager` in package.json.
 
 on:
   push:
@@ -37,20 +29,41 @@ concurrency:
 jobs:
   quality:
     runs-on: ubuntu-latest
-    if: hashFiles('package.json') != ''   # Pluthos: skip until the app scaffold lands
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pluthos_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Throwaway CI database. Not a secret: it exists only inside this job.
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pluthos_test
+      EXPO_NO_TELEMETRY: "1"
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          node-version-file: package.json   # reads engines.node — the ONE Node pin
-          cache: npm
-      - run: npm ci
-      - run: npx prisma generate            # lint + tsc need the generated client; exits 0 with no DB env
-      - run: npm run lint
-      - run: npm run typecheck              # tsc --noEmit — the class of error the test runner cannot see
-      - run: npm run test
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile   # also runs `prisma generate` for apps/api
+      - run: pnpm lint
+      - run: pnpm typecheck                   # tsc --noEmit — the class of error the test runner cannot see
+      - name: Apply migrations to the test database
+        run: pnpm --filter @pluthos/api exec prisma migrate deploy
+        env:
+          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+      - run: pnpm test                        # domain, design-token check, API (in workerd, against Postgres)
+      - run: pnpm build                       # web export of the app + Worker bundle (dry run, no deploy)
 
   migration-presence:
     # Enforces "never db push" at source: a schema change must carry a migration.
@@ -70,9 +83,9 @@ jobs:
             echo "Base $BASE is not in history (force-push?) — skipping."; exit 0
           fi
           CHANGED="$(git diff --name-only "$BASE" HEAD)"
-          if echo "$CHANGED" | grep -q '^prisma/schema.prisma$' \
-             && ! echo "$CHANGED" | grep -q '^prisma/migrations/'; then
-            echo "::error::prisma/schema.prisma changed but no migration was committed. Run 'prisma migrate dev' — never 'db push'."
+          if echo "$CHANGED" | grep -q '^apps/api/prisma/schema.prisma$' \
+             && ! echo "$CHANGED" | grep -q '^apps/api/prisma/migrations/'; then
+            echo "::error::apps/api/prisma/schema.prisma changed but no migration was committed. Run 'pnpm --filter @pluthos/api db:migrate' — never 'db push'."
             exit 1
           fi
 
@@ -96,16 +109,14 @@ jobs:
 
   dependency-audit:
     runs-on: ubuntu-latest
-    if: hashFiles('package.json') != ''   # Pluthos: skip until the app scaffold lands
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          node-version-file: package.json
-          cache: npm
-      - run: npm ci
-      - run: npm audit --audit-level=high
-        # An established codebase will fail this on day one. Add `continue-on-error: true` with a
-        # DATED comment saying when you will fix the advisories — then actually remove it.
+          node-version-file: .nvmrc
+      - run: pnpm audit --audit-level high
+        # Fix advisories with an `overrides` entry in pnpm-workspace.yaml (dated, with the GHSA id),
+        # or by upgrading the parent. Never by lowering the level.

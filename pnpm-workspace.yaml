@@ -1,0 +1,16 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Packages allowed to run install scripts (pnpm blocks them by default).
+onlyBuiltDependencies:
+  - "@prisma/engines"
+  - esbuild
+  - prisma
+  - workerd
+
+# Security overrides. Remove each once the parent package ships the fix itself.
+overrides:
+  # GHSA-7589-6fvf-x4pw (ReDoS, high). prisma 7.10.1 pins effect 3.20.0 through @prisma/config;
+  # it only runs in the Prisma CLI, never in the Worker. Added 2026-11-29.
+  effect: ^3.22.1

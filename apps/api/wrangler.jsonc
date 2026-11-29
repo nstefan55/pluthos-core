@@ -1,0 +1,13 @@
+// Pluthos Core API on Cloudflare Workers.
+// Secrets (BETTER_AUTH_SECRET, ENCRYPTION_KEK, RESEND_API_KEY) are set with
+// `wrangler secret put`, never here. Local values go in `.dev.vars` (git-ignored).
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "pluthos-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-20",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true }
+  // Production: add the Hyperdrive binding once the Neon project exists.
+  // "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<hyperdrive-config-id>" }]
+}

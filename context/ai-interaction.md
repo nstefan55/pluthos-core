@@ -51,17 +51,18 @@ An entry that only lists files changed has thrown away the expensive half.
 
 ## Unit Testing
 
-<!-- TEMPLATE: set the runner, the scope and the patterns for this project. The scope line is the
-     important one — an unbounded "write tests" instruction produces tests nobody trusts. -->
-
-- Runner: {{e.g. Vitest}} — config in `{{vitest.config.ts}}`
-- Scope: **{{e.g. server actions (`src/actions/`) and utilities (`src/lib/`) only}}** — no
+- Runner: Vitest — `packages/domain/` (Node) and `apps/api/vitest.config.ts` (inside workerd via
+  `@cloudflare/vitest-plugin`)
+- Scope: **the domain package (`packages/domain/src/`) and the API (`apps/api/src/`) only** — no
   component/UI tests (browser + E2E cover those)
 - Colocate tests next to the source file: `src/lib/foo.ts` → `src/lib/foo.test.ts`
-- Run: `{{npm run test}}` (single run) · `{{npm run test:watch}}` (watch mode)
-- Mock at the seams ({{database client, session helper}}) and assert on the mock inputs — never hit
-  a real database
-- Modules that read env at import time need `{{stubEnv + resetModules + dynamic import}}`
+- Run: `pnpm test` (single run, all packages) · `pnpm --filter <package> test:watch` (watch mode)
+- API database tests run against a real local PostgreSQL named in `TEST_DATABASE_URL` and are
+  skipped without it: `TEST_DATABASE_URL=postgresql://postgres@localhost:5432/pluthos_test pnpm test`.
+  Apply migrations to that database first (`DATABASE_URL=<same url> pnpm --filter @pluthos/api db:deploy`).
+  Never point it at a shared or production database.
+- Worker env vars come from `wrangler.jsonc` and the `miniflare.bindings` in the Vitest config;
+  read them with `import { env } from "cloudflare:workers"`, not `process.env`
 
 **A green test run is not evidence the build compiles.** Most runners strip types without checking
 them. Run the type checker separately.
@@ -73,7 +74,8 @@ applies — which looks exactly like "no test caught it".
 
 ## Branching
 
-Create a new branch for every feature/fix. Name it **feature/[feature]** or **fix/[fix]**.
+Create a new branch for every feature/fix. Name it **feature/[feature]** or **fix/[fix]**. (Cloud
+sessions are given a `claude/…` branch by the harness; use that one there.)
 Ask to delete the branch once merged.
 
 ## Staging
