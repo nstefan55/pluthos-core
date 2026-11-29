@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { matchLocale } from "@pluthos/domain";
 import { Link } from "expo-router";
 import { useState } from "react";
 import { Text } from "react-native";
@@ -23,7 +24,9 @@ export default function SignUpScreen() {
   async function submit() {
     setLoading(true);
     setError("");
-    const { error: failure } = await signUp.email({ name: name.trim(), email: email.trim(), password });
+    // The region starts as the device's, matched to the supported list; the profile can change it.
+    const locale = matchLocale(Intl.DateTimeFormat().resolvedOptions().locale);
+    const { error: failure } = await signUp.email({ name: name.trim(), email: email.trim(), password, locale });
     setLoading(false);
     if (failure) setError(authErrorMessage(failure));
   }
