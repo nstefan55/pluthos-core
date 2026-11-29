@@ -4,7 +4,7 @@
 > read this to locate code, not to learn the product (that's `project-overview.md`).
 >
 > **Keep current:** when a feature adds, moves, or deletes a file, update this map in the
-> same commit. Last synced: **2026-11-29** (tablet and desktop layouts, v0.4.0).
+> same commit. Last synced: **2026-11-29** (banner, bottom sheet and inspector, v0.5.0).
 
 ---
 
@@ -33,7 +33,7 @@ pluthos-core/
 ├── LICENSE                 AGPL-3.0 text
 ├── LICENSE-EXCEPTION       additional permission for app-store distribution (draft, not lawyer-reviewed)
 ├── README.md               public readme
-├── package.json            v0.4.0 · workspace scripts: dev:mobile · dev:web · dev:api · build ·
+├── package.json            v0.5.0 · workspace scripts: dev:mobile · dev:web · dev:api · build ·
 │                           typecheck · test · lint
 ├── pnpm-workspace.yaml     workspace globs, allowed install scripts, security overrides (dated)
 ├── tsconfig.base.json      strict TS settings shared by domain and api
@@ -88,7 +88,7 @@ up) beside it for signed-in users; on phones the tab bar inside `(tabs)` is the 
 | `app/(tabs)/_layout.tsx` | `Tabs` (from `expo-router/js-tabs`) with the custom tab bar |
 | `app/settings/_layout.tsx` | Stack for the settings screens (pushed over the tabs) |
 | `app/settings/*.tsx` | Profile, Security, Two-factor, Password (see §2) |
-| `components/screen.tsx` | Page frame: top bar (search; plus "Add transaction" on desktop), optional back link (`back` prop), title (32 px on desktop), safe-area padding, room for the tab bar on phones |
+| `components/screen.tsx` | Page frame: top bar (search; plus "Add transaction" on desktop), offline banner, optional back link (`back` prop), title (32 px on desktop), safe-area padding, room for the tab bar on phones; a `detail` prop opens as the inspector on desktop and a bottom sheet elsewhere |
 | `components/app-shell.tsx` | Navigation by window class beside the root stack: nothing on phones, `SideRail` on Medium, `Sidebar` (collapsible to the rail) on Expanded and Wide; keeps the tab under a sheet marked |
 | `components/side-rail.tsx` | 72 px rail: quick-add "+" at the top (or "Expand sidebar" when it is the collapsed desktop sidebar), the five tabs |
 | `components/sidebar.tsx` | 264 px desktop sidebar: wordmark, collapse button, the four main tabs, the More group (Settings) |
@@ -98,7 +98,11 @@ up) beside it for signed-in users; on phones the tab bar inside `(tabs)` is the 
 | `components/section.tsx` | Section title, optional description, and a card of rows with inset dividers |
 | `components/list-row.tsx` | List row: icon circle, title, subtitle, trailing slot, chevron when pressable |
 | `components/choice-list.tsx` | Radio group as rows; the chosen row has a check icon and bolder label (`aria-checked`) |
-| `components/status-pill.tsx` | Status pill: positive · neutral · warning · negative · info, always with an icon |
+| `components/status-pill.tsx` | Status pill: positive · neutral · warning · negative · info, always with an icon; `STATUS_TONES` (tint, text, icon per tone) shared with the banner |
+| `components/banner.tsx` | Strip in a status tone: icon, one sentence, optional action; `role="status"` |
+| `components/detail.tsx` | `Detail` (title, content, onClose) and the header row the sheet and inspector share |
+| `components/bottom-sheet.tsx` | Modal sheet over a scrim: grabber, header, scrolling content; closes on scrim, X, drag down, Escape, Android back |
+| `components/inspector.tsx` | 360 px right pane with the same header and content, for Expanded and Wide |
 | `components/qr-code.tsx` | QR code as one SVG path (`qrcode` + `react-native-svg`), always dark on light |
 | `components/text-field.tsx` | Labelled input; error shown as icon + text, `aria-*` wired |
 | `components/empty-state.tsx` | Icon, one sentence, one action |
