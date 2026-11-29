@@ -71,7 +71,8 @@ Add dependencies to the package that uses them, never the root. In `apps/mobile`
 ## Database (Prisma)
 
 - Schema in `apps/api/prisma/schema.prisma`; tables and columns are `snake_case` through `@map`,
-  models are `PascalCase`. IDs are UUIDv7 strings from the server.
+  models are `PascalCase`. IDs are UUIDv7 strings: from the server, except synced rows, which get
+  theirs on the device that makes them.
 - Every change is a migration: `pnpm --filter @pluthos/api db:migrate` locally, `db:deploy` in
   CI and production. Check `db:status` before committing.
 - Production runs migrations as a deliberate step before a deploy, never inside the build.
@@ -82,6 +83,8 @@ Add dependencies to the package that uses them, never the root. In `apps/mobile`
 
 ## Data in the app
 
+- Synced data (wallets, transactions and the rest from Phase 2) is read with `useSyncedRows(entity)`
+  and written through `useSync().engine`, never fetched directly, so it works offline.
 - Talk to the API with `fetch` through a small typed client per feature; validate responses with
   the shared Zod schema from `@pluthos/domain` where one exists.
 - Money crosses the wire as `{ amount: "<integer string>", currency: "EUR" }` (`moneySchema`),

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { router } from "expo-router";
+import { type Href, router } from "expo-router";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import {
   ChartPie,
@@ -12,23 +12,35 @@ import {
 } from "lucide-react-native";
 import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useLayoutClass } from "@/lib/layout";
 import { Icon } from "./icon";
 
-export const TABS: readonly { name: string; label: string; icon: LucideIcon }[] = [
-  { name: "index", label: "Dashboard", icon: LayoutDashboard },
-  { name: "expenses", label: "Expenses", icon: ReceiptText },
-  { name: "budget", label: "Budget", icon: Wallet },
-  { name: "portfolio", label: "Portfolio", icon: ChartPie },
-  { name: "more", label: "More", icon: Ellipsis },
+export const TABS: readonly { name: string; label: string; icon: LucideIcon; href: Href }[] = [
+  { name: "index", label: "Dashboard", icon: LayoutDashboard, href: "/" },
+  { name: "expenses", label: "Expenses", icon: ReceiptText, href: "/expenses" },
+  { name: "budget", label: "Budget", icon: Wallet, href: "/budget" },
+  { name: "portfolio", label: "Portfolio", icon: ChartPie, href: "/portfolio" },
+  { name: "more", label: "More", icon: Ellipsis, href: "/more" },
 ];
+
+/** Which tab a path belongs to; the settings screens belong to More. Null for a sheet. */
+export function tabForPath(pathname: string): string | null {
+  if (pathname === "/") return "index";
+  if (pathname.startsWith("/settings")) return "more";
+  const first = pathname.split("/")[1];
+  return TABS.some((tab) => tab.name === first) ? (first ?? null) : null;
+}
 
 /**
  * The floating glass tab bar with the quick-add "+" at its right end
- * (decision "Quick-add button position", revised 2026-11-23).
+ * (decision "Quick-add button position", revised 2026-11-23). Phones only: from Medium up the
+ * app shell shows the side rail or the sidebar instead.
  */
 export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
+  const layout = useLayoutClass();
   const activeName = state.routes[state.index]?.name;
+  if (layout !== "compact") return null;
 
   return (
     <View
