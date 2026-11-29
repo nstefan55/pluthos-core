@@ -8,7 +8,7 @@ import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useSession } from "@/lib/auth-client";
 
 SplashScreen.preventAutoHideAsync();
@@ -24,7 +24,13 @@ export default function RootLayout() {
     JetBrainsMono_400Regular,
   });
   const { data: session, isPending } = useSession();
-  const ready = fontsLoaded && !isPending;
+  // BetterAuth sets isPending again on every session refetch while signed out (after a sign-in
+  // that still needs a two-factor code, or when the window regains focus). Only the first load
+  // may hide the app: returning null later unmounts the navigator and drops the user back on
+  // the sign-in screen with their input gone.
+  const [loaded, setLoaded] = useState(false);
+  if (!loaded && fontsLoaded && !isPending) setLoaded(true);
+  const ready = fontsLoaded && (loaded || !isPending);
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
@@ -40,6 +46,7 @@ export default function RootLayout() {
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="quick-add" options={{ presentation: "formSheet" }} />
+          <Stack.Screen name="settings" />
         </Stack.Protected>
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="(auth)" />

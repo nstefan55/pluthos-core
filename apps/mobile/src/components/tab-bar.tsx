@@ -48,7 +48,7 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
             <Pressable
               key={tab.name}
               accessibilityRole="tab"
-              accessibilityState={{ selected: focused }}
+              aria-selected={focused}
               accessibilityLabel={tab.label}
               onPress={() => {
                 if (!focused) navigateToTab(route.key);
