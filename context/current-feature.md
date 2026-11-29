@@ -2,7 +2,7 @@
 
 ## Status
 
-In Progress
+Completed (merged `116c86b` via PR #3, v0.3.0)
 
 ## Goals
 
@@ -102,3 +102,57 @@ Entry shape — adapt, don't pad:
   public (optional per the decisions log); create the Neon project and Cloudflare Hyperdrive, then
   set the Worker secrets `BETTER_AUTH_SECRET`, `ENCRYPTION_KEK`, `BETTER_AUTH_URL`,
   `TRUSTED_ORIGINS` with `wrangler secret put`; write the Neon project name into `CLAUDE.md`.
+
+### 2026-11-29 — Profile and security settings (branch `claude/project-thread-bin3jr`, merged `116c86b` via PR #3, **v0.3.0**)
+
+- Spec: inline (implementation plan Phase 1 exit criteria "profile edit" and "sign-in with MFA";
+  feature spec F-SEC-01, F-SEC-02), no file. Dev doc:
+  `docs/2026-11-29/profile-and-security-settings.md`.
+- **Decisions:** Nikola asked to continue the plan, approved the commit and PR on a decision card,
+  and merged it. Taken by recommendation, not by the owner: base currency and locale are BetterAuth
+  `user.additionalFields` (columns on `user`), not a separate profile table, so BetterAuth's own
+  `update-user` route validates them with the domain schemas and no new route was needed; 13 base
+  currencies (euro plus the EU and nearby non-euro currencies) and 8 regions, labels in English;
+  `hr-HR` is the fallback region and EUR the default currency; a password change always signs out
+  other devices (no opt-out); backup codes are shown once; the QR code is always dark on light so
+  it scans in dark mode; the signed-in devices list is the "proposed" part of F-SEC-02.
+- **Found in the browser, not by tests:** two-factor sign-in had never worked. The root layout
+  returned `null` whenever `useSession()` was pending, and BetterAuth sets `isPending` again on
+  every session refetch while signed out (after the password step that returns
+  `twoFactorRedirect`, and on window refocus). The navigator unmounted and reset to sign-in. Fixed
+  with a first-load latch in `app/_layout.tsx`. Also: React Native Web 0.21 silently drops
+  `accessibilityState`, so `aria-checked` / `aria-selected` / `aria-disabled` / `aria-busy` are
+  used instead (tab bar, choice rows, buttons).
+- **Traps found on the way:** Prisma 7 `migrate dev` no longer runs `generate`, and a stale client
+  makes BetterAuth throw `SchemaMismatchError` (500s); `verify-totp` replaces the session, so later
+  calls must use the new cookie (see `auth.test.ts`); starting Expo with `CI=1` turns off Metro's
+  file watching, so edits are silently not served.
+- Verified: lint and type check clean; 32 domain tests (11 new) and 23 API tests (9 new, against a
+  real Postgres 16) pass; the validators were mutation-checked (removing them turns 2 named tests
+  red); `pnpm build` passes (Worker 1.72 MB gzipped); on a fresh database the migrations apply and
+  `prisma migrate diff` finds no difference. Chromium walkthrough against `wrangler dev` at 390 px
+  and 1280 px, light and dark: region picked from the browser locale, profile saved and kept after
+  a reload, two-factor enrolment with a real TOTP, wrong-password and wrong-code messages, a second
+  device signed in with a code and then signed out from the list, password change, two-factor off,
+  sign-in with the new password. CI on PR #3 green (quality, migration check, gitleaks, audit).
+- **Neon:** Nikola created the Neon project during this feature (`Pluthos Core`,
+  `crimson-truth-34662595`, Frankfurt). Both migrations were applied to its **dev** branch with
+  `prisma migrate deploy` over the direct (non-pooler) host, from Nikola's PC, whose local
+  `.dev.vars` now points at dev. Production was not touched. `CLAUDE.md` guardrails name the
+  project (second commit of PR #3). The `neondb_owner` password was pasted into the project chat;
+  Nikola was asked to reset it, at least on production.
+- **GitHub:** a ruleset requiring pull requests first targeted every branch, which refused even the
+  working-branch push; Nikola retargeted it to the default branch. The DCO app came online with this
+  PR and flagged its commits (author `Claude <noreply@anthropic.com>`, no `Signed-off-by`); it was
+  set to pass before the merge. **Decided by Nikola, 2026-11-29:** no Claude attribution anywhere
+  (commit authors, trailers, PR descriptions); commits are authored and signed off as
+  `nstefan55 <121696125+nstefan55@users.noreply.github.com>` (`git commit -s`). Commits already on
+  main keep their old author; main's history is not rewritten.
+- **Not verified:** native Android and iOS builds (including "Open in authenticator app", which
+  only shows on native); the desktop sidebar layout (settings span the full width until it lands);
+  email change and account deletion (out of scope); password-hash CPU time on the Workers free plan.
+- Must not be tidied up: the `loaded` latch in `app/_layout.tsx` (removing it brings back the
+  two-factor sign-in bug); the `inferAdditionalFields` block in `lib/auth-client.ts` mirrors the
+  server's `user.additionalFields` by hand because the app cannot import `apps/api`, so change
+  both together. Once wallets exist (Phase 2), changing the base currency must re-derive totals,
+  never rewrite stored amounts.
