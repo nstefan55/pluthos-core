@@ -1,7 +1,7 @@
 # Complete Action
 
 1. Bump the app version BEFORE the final commit, on the fix branch, so the merge carries it:
-   - Fixes and chores ALWAYS get the smallest bump — `patch` (e.g. 0.4.0 → 0.4.1). Never `minor`, never `major`; only features may go bigger.
+   - A fix or chore is a minor update: `patch` (e.g. 0.7.0 → 0.7.1). Only a major update (a big change that adds no feature, such as an SDK upgrade) takes `minor`; ask if unsure. Never `major` (see @context/ai-interaction.md → Versioning)
    - Run `npm version patch --no-git-tag-version` so package.json AND package-lock.json stay in sync
    - ⚠️ Check the version on `main`, not just on the branch. If another branch merged while this one
      was open, a three-dot diff (`git diff main...HEAD -- package.json`) is taken from the merge base

@@ -31,4 +31,4 @@ If the argument is "run" or "fix":
 - Wait for user response before making any changes
 - Only fix the items the user specifies
 - Report what you changed
-- If the changes get committed (chore branch), bump the app version with a `patch` bump first — `npm version patch --no-git-tag-version` — per @context/ai-interaction.md → Versioning (chores are never minor/major)
+- If the changes get committed (chore branch), bump the app version with a `patch` bump first — `npm version patch --no-git-tag-version` — per @context/ai-interaction.md → Versioning (a cleanup is a minor update)

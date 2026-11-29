@@ -70,8 +70,9 @@ touch payment providers, or delete data>`.
 - **Commits:** conventional (`feat:`, `fix:`, `chore:`, `docs:`, `test:`). Stage explicit paths
   only.
 - **NEVER_STAGE:** `.env*`, `.claude/settings.local.json`, `context/jobs/`. (Pluthos tracks `context/`, `.claude/`, `CLAUDE.md` and `AGENTS.md`; stage them only when the job changes them on purpose.)
-- **VERSION_BUMP:** `<TODO e.g. npm version patch --no-git-tag-version>`. Only the orchestrator
-  bumps, at ship time.
+- **VERSION_BUMP:** per `context/ai-interaction.md` → Versioning: `npm version patch --no-git-tag-version`
+  for a fix or chore; `minor` for a feature before the launch (1.0.0) and `major` after it. Only the
+  orchestrator bumps, at ship time.
 - **Migrations:** `<TODO e.g. npx prisma migrate dev --name <name>; never db push>`. One
   schema-changing job at a time if jobs share a dev database.
 - **Project rules:** `<TODO i18n catalogs, test placement, env-key rules>`.
