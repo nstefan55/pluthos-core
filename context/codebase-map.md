@@ -30,6 +30,7 @@ pluthos-core/
 │   └── dco.yml             DCO app config (the app itself is installed on GitHub)
 ├── .claude/                Claude Code skills and agents (the /feature workflow)
 ├── CLAUDE.md · AGENTS.md   project instructions (AGENTS.md points to CLAUDE.md)
+├── .gitleaksignore         verified gitleaks false positives in history, by fingerprint
 ├── LICENSE                 AGPL-3.0 text
 ├── LICENSE-EXCEPTION       additional permission for app-store distribution (draft, not lawyer-reviewed)
 ├── README.md               public readme
