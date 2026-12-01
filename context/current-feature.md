@@ -355,3 +355,17 @@ Entry shape — adapt, don't pad:
 - **Must not be tidied up:** the `error` check in `_layout.tsx` and the `signedOut` guard in
   `SyncProvider` (without them an offline launch clears unsent changes); `/` instead of
   `/index.html` in the precache; the per-weight font imports; the absence of `skipWaiting`.
+
+### 2026-12-01 — Dependency audit fix (branch `claude/project-thread-bin3jr`, **v0.7.1**)
+
+- Found by CI on PR #5, not locally: `pnpm audit --audit-level high` began failing on
+  GHSA-37g9-w4hg-h9qr (published after v0.7.0 was built), a high-severity memory-exhaustion DoS
+  in `ws` before 8.23.0. The only path is `@cloudflare/vitest-plugin` → `miniflare` → `ws` 8.21.0,
+  which runs in the API tests and `wrangler dev`, never in the deployed Worker.
+- Fixed with a pnpm override in `pnpm-workspace.yaml` limited to `ws@>=8.0.0 <8.23.0`, so the
+  unaffected `ws` 7.x copies elsewhere in the tree stay as they are. Remove it once miniflare
+  ships `ws` 8.23 or later.
+- Verified: `pnpm audit --audit-level high` passes (2 moderate remain, below the CI threshold);
+  46 domain and 34 API tests pass (the API tests run through miniflare, so they exercise the new
+  `ws`); the Worker dry-run build passes (1.73 MB gzipped).
+
