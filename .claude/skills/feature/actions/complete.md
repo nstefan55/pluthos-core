@@ -1,11 +1,9 @@
 # Complete Action
 
 1. Bump the app version (semver in package.json) BEFORE the final commit, on the feature branch, so the merge carries it:
-   - Judge the feature's weight first:
-     - **Regular feature** → `minor` bump (e.g. 0.4.0 → 0.5.0). This is the default.
-     - **Major feature** (milestone / architectural / headline release) → `major` bump (e.g. 0.4.0 → 1.0.0). Reserved — when unsure, ask the user; a major bump is their call.
-   - Run `npm version minor --no-git-tag-version` (or `major`) so package.json AND package-lock.json stay in sync
-   - Only features may ever be major — fixes/chores are always patch (see the fix skill)
+   - Follow @context/ai-interaction.md → Versioning. In short: the launch is 1.0.0. **Before the launch**, a feature is a `minor` bump (e.g. 0.7.0 → 0.8.0). **From the launch on**, a feature is a `major` bump (e.g. 1.2.0 → 2.0.0).
+   - Run `npm version minor --no-git-tag-version` (or `major` after the launch) so package.json AND package-lock.json stay in sync
+   - Never bump to 1.0.0 before the launch; the launch bump is the user's call
 2. Stage all changes and commit with a descriptive message
 3. Switch to main and merge the feature branch (no push yet)
 4. Delete the local feature branch

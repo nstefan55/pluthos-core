@@ -107,12 +107,19 @@ part of its final commit. Always bump with `npm version <level> --no-git-tag-ver
 package.json and package-lock.json stay in sync — do it on the branch, before the final commit, so
 the merge carries it.
 
-- **feature/** branches — assess the feature's weight and choose the jump:
-  - Regular feature → `minor` (e.g. 0.4.0 → 0.5.0). The default.
-  - Major feature (milestone, architectural, headline release) → `major` (e.g. 0.4.0 → 1.0.0).
-    Reserved — ask if unsure; the big jump is the user's call.
-- **fix/** and **chore/** branches — always the smallest bump: `patch` (e.g. 0.4.0 → 0.4.1). Never
-  minor or major; only features can be major.
+The steps (Nikola, 2026-11-29): minor updates +0.0.1, major updates +0.1.0, feature updates
++1.0.0, and **the launch is 1.0.0**. So until the launch, features also take the +0.1.0 step:
+
+| Change | Before the launch (0.x) | From the launch on |
+| ------ | ----------------------- | ------------------ |
+| Minor update: a fix, a chore, a small tweak | `patch` (0.7.0 → 0.7.1) | `patch` (1.2.0 → 1.2.1) |
+| Major update: a big change that adds no feature, such as an SDK upgrade or a large rework | `minor` (0.7.0 → 0.8.0) | `minor` (1.2.0 → 1.3.0) |
+| Feature | `minor` (0.7.0 → 0.8.0) | `major` (1.2.0 → 2.0.0) |
+| The launch | `major` (→ 1.0.0) | — |
+
+- Nothing reaches 1.0.0 before the launch, and the launch bump is the user's call.
+- **fix/** and **chore/** branches are minor updates (`patch`) unless the change is a major update;
+  ask if unsure.
 
 ⚠️ Read the version off `main`, not off the branch. `git diff main...HEAD -- package.json` is a
 three-dot diff taken from the merge base, so it hides a bump that landed on main while your branch

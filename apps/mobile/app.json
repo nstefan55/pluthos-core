@@ -29,7 +29,6 @@
       "favicon": "./assets/icons/favicon.png",
       "name": "Pluthos Core",
       "shortName": "Pluthos",
-      "themeColor": "#0F3B57",
       "backgroundColor": "#EEEAE2",
       "display": "standalone"
     },

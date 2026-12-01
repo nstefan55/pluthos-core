@@ -14,3 +14,6 @@ overrides:
   # GHSA-7589-6fvf-x4pw (ReDoS, high). prisma 7.10.1 pins effect 3.20.0 through @prisma/config;
   # it only runs in the Prisma CLI, never in the Worker. Added 2026-11-29.
   effect: ^3.22.1
+  # GHSA-37g9-w4hg-h9qr (memory exhaustion DoS, high). miniflare pins ws 8.21.0; it only runs in
+  # the API tests and `wrangler dev`, never in the Worker. Added 2026-12-01.
+  "ws@>=8.0.0 <8.23.0": ^8.23.0
